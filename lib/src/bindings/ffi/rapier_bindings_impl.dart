@@ -16,6 +16,7 @@ part 'joint_bindings.dart';
 part 'character_controller_bindings.dart';
 part 'scene_query_bindings.dart';
 part 'vehicle_controller_bindings.dart';
+part 'soft_body_bindings.dart';
 
 // Version query is small enough to live directly on the implementation
 // class rather than in its own part file.
@@ -39,7 +40,8 @@ class RapierBindingsImpl extends RapierBindings
         JointBindings,
         CharacterControllerBindings,
         SceneQueryBindings,
-        VehicleControllerBindings {
+        VehicleControllerBindings,
+        SoftBodyBindings {
   late _VersionDart _versionNative;
 
   @override
@@ -55,6 +57,7 @@ class RapierBindingsImpl extends RapierBindings
     initCharacterControllerBindings();
     initSceneQueryBindings();
     initVehicleControllerBindings();
+    initSoftBodyBindings();
   }
 
   DynamicLibrary _loadLibrary() {

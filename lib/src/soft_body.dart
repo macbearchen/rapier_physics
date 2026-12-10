@@ -1,0 +1,67 @@
+import 'dart:typed_data';
+import 'rapier_world.dart';
+
+/// A deformable soft body simulated by Rapier's XPBD / FEM soft-body solver.
+class SoftBody {
+  final int handle;
+  final RapierWorld world;
+
+  SoftBody(this.handle, this.world);
+
+  /// Total number of particles in this soft body.
+  int get numParticles =>
+      RapierWorld.bindings.softBodyNumParticles(world.worldHandle, handle);
+
+  /// Flat `Float32List` of `[x0, y0, z0, x1, y1, z1, ...]` particle positions.
+  Float32List getParticlePositions() =>
+      RapierWorld.bindings.softBodyGetParticlePositions(world.worldHandle, handle);
+
+  /// Sets the position of particle [index].
+  void setParticlePosition(int index, Vector3 position) {
+    RapierWorld.bindings.softBodySetParticlePosition(
+      world.worldHandle,
+      handle,
+      index,
+      position.x,
+      position.y,
+      position.z,
+    );
+  }
+
+  /// Sets the velocity of particle [index].
+  void setParticleVelocity(int index, Vector3 velocity) {
+    RapierWorld.bindings.softBodySetParticleVelocity(
+      world.worldHandle,
+      handle,
+      index,
+      velocity.x,
+      velocity.y,
+      velocity.z,
+    );
+  }
+
+  /// Sets a kinematic target position for particle [index] (e.g. pinning a cloth corner).
+  void setParticleKinematicTarget(int index, Vector3 target) {
+    RapierWorld.bindings.softBodySetParticleKinematicTarget(
+      world.worldHandle,
+      handle,
+      index,
+      target.x,
+      target.y,
+      target.z,
+    );
+  }
+
+  /// Number of boundary surface triangles.
+  int get numBoundaryTriangles =>
+      RapierWorld.bindings.softBodyNumBoundaryTriangles(world.worldHandle, handle);
+
+  /// Flat `Uint32List` of triangle vertex indices `[i0, i1, i2, ...]`.
+  Uint32List getBoundaryTriangles() =>
+      RapierWorld.bindings.softBodyGetBoundaryTriangles(world.worldHandle, handle);
+
+  /// Removes this soft body from the physics world.
+  void remove() {
+    RapierWorld.bindings.softBodyRemove(world.worldHandle, handle);
+  }
+}

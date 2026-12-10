@@ -115,6 +115,17 @@ struct Quat {
 @_silgen_name("rapier_character_controller_is_on_ceiling") @discardableResult func rapier_character_controller_is_on_ceiling(_ ctrl: UnsafeMutableRawPointer?) -> Bool
 
 // --- Vehicle Controller ---
+@_silgen_name("rapier_soft_body_create_cuboid") @discardableResult func rapier_soft_body_create_cuboid(_ world: UnsafeMutableRawPointer?, _ cx: Float, _ cy: Float, _ cz: Float, _ hx: Float, _ hy: Float, _ hz: Float, _ nx: UInt32, _ ny: UInt32, _ nz: UInt32) -> UInt32
+@_silgen_name("rapier_soft_body_create_sphere") @discardableResult func rapier_soft_body_create_sphere(_ world: UnsafeMutableRawPointer?, _ cx: Float, _ cy: Float, _ cz: Float, _ radius: Float, _ subdivisions: UInt32) -> UInt32
+@_silgen_name("rapier_soft_body_create_cloth") @discardableResult func rapier_soft_body_create_cloth(_ world: UnsafeMutableRawPointer?, _ ox: Float, _ oy: Float, _ oz: Float, _ dux: Float, _ duy: Float, _ duz: Float, _ dvx: Float, _ dvy: Float, _ dvz: Float, _ nu: UInt32, _ nv: UInt32) -> UInt32
+@_silgen_name("rapier_soft_body_remove") func rapier_soft_body_remove(_ world: UnsafeMutableRawPointer?, _ handle: UInt32) -> Void
+@_silgen_name("rapier_soft_body_num_particles") @discardableResult func rapier_soft_body_num_particles(_ world: UnsafeMutableRawPointer?, _ handle: UInt32) -> UInt32
+@_silgen_name("rapier_soft_body_get_particle_positions") @discardableResult func rapier_soft_body_get_particle_positions(_ world: UnsafeMutableRawPointer?, _ handle: UInt32, _ outXyz: UnsafeMutablePointer<Float>?, _ maxParticles: UInt32) -> UInt32
+@_silgen_name("rapier_soft_body_set_particle_position") func rapier_soft_body_set_particle_position(_ world: UnsafeMutableRawPointer?, _ handle: UInt32, _ index: UInt32, _ x: Float, _ y: Float, _ z: Float) -> Void
+@_silgen_name("rapier_soft_body_set_particle_velocity") func rapier_soft_body_set_particle_velocity(_ world: UnsafeMutableRawPointer?, _ handle: UInt32, _ index: UInt32, _ vx: Float, _ vy: Float, _ vz: Float) -> Void
+@_silgen_name("rapier_soft_body_set_particle_kinematic_target") func rapier_soft_body_set_particle_kinematic_target(_ world: UnsafeMutableRawPointer?, _ handle: UInt32, _ index: UInt32, _ x: Float, _ y: Float, _ z: Float) -> Void
+@_silgen_name("rapier_soft_body_num_boundary_triangles") @discardableResult func rapier_soft_body_num_boundary_triangles(_ world: UnsafeMutableRawPointer?, _ handle: UInt32) -> UInt32
+@_silgen_name("rapier_soft_body_get_boundary_triangles") @discardableResult func rapier_soft_body_get_boundary_triangles(_ world: UnsafeMutableRawPointer?, _ handle: UInt32, _ outIndices: UnsafeMutablePointer<UInt32>?, _ maxTriangles: UInt32) -> UInt32
 @_silgen_name("rapier_vehicle_create") @discardableResult func rapier_vehicle_create(_ chassis: UInt32, _ upAxis: UInt32, _ fwdAxis: UInt32) -> UnsafeMutableRawPointer?
 @_silgen_name("rapier_vehicle_destroy") func rapier_vehicle_destroy(_ vehicle: UnsafeMutableRawPointer?) -> Void
 @_silgen_name("rapier_vehicle_add_wheel") @discardableResult func rapier_vehicle_add_wheel(_ vehicle: UnsafeMutableRawPointer?, _ cx: Float, _ cy: Float, _ cz: Float, _ dx: Float, _ dy: Float, _ dz: Float, _ ax: Float, _ ay: Float, _ az: Float, _ restLen: Float, _ radius: Float, _ stiff: Float, _ comp: Float, _ damp: Float, _ maxTravel: Float, _ friction: Float, _ maxForce: Float) -> UInt32
@@ -287,6 +298,17 @@ public class RapierPhysicsPlugin: NSObject, FlutterPlugin {
         rapier_vehicle_current_speed(dummyVehicle)
         rapier_vehicle_wheel_ground_object(dummyVehicle, 0)
         rapier_vehicle_destroy(dummyVehicle)
+        rapier_soft_body_create_cuboid(dummyWorld, 0, 0, 0, 1, 1, 1, 2, 2, 2)
+        rapier_soft_body_create_sphere(dummyWorld, 0, 0, 0, 1, 1)
+        rapier_soft_body_create_cloth(dummyWorld, 0, 0, 0, 1, 0, 0, 0, 0, 1, 2, 2)
+        rapier_soft_body_remove(dummyWorld, 0)
+        rapier_soft_body_num_particles(dummyWorld, 0)
+        rapier_soft_body_get_particle_positions(dummyWorld, 0, nil, 0)
+        rapier_soft_body_set_particle_position(dummyWorld, 0, 0, 0, 0, 0)
+        rapier_soft_body_set_particle_velocity(dummyWorld, 0, 0, 0, 0, 0)
+        rapier_soft_body_set_particle_kinematic_target(dummyWorld, 0, 0, 0, 0, 0)
+        rapier_soft_body_num_boundary_triangles(dummyWorld, 0)
+        rapier_soft_body_get_boundary_triangles(dummyWorld, 0, nil, 0)
     }
   }
 

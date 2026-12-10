@@ -22,7 +22,8 @@ A high-performance physics engine for Flutter, powered by [Rapier](https://rapie
 - **Scene Queries**: Raycasting (`castRay`, `castRayAndGetNormal`, `intersectionWithRay`, `intersectionsWithRay`) and shape casting (`castShape`, `intersectionsWithShape`) with filter flags.
 - **Force & Impulse**: Full support for `addForce`, `applyImpulse`, and their `AtPoint` variants.
 - **Velocity Control**: Set linear and angular velocities directly for precise state control.
-- **Colliders**: Box, Sphere, Cylinder, Capsule (`capsuleX`, `capsuleY`, `capsuleZ`), Cone, and **Heightfield** colliders with **native local transform support** (`localPosition`, `localRotation`).
+- **Colliders**: Box, Sphere, Cylinder, Capsule (`capsuleX`, `capsuleY`, `capsuleZ`), Cone, **Heightfield**, **Convex Hull** (`convexHull`), and **Convex Mesh** (`convexMesh`) colliders with **native local transform support** (`localPosition`, `localRotation`).
+- **SoftBody & Cloth**: Deformable XPBD/FEM soft bodies (`SoftBody`, `createSoftBodyCuboid`, `createSoftBodySphere`, `createSoftBodyCloth`) with kinematic particle pinning and boundary surface triangle queries.
 - **Joints Support**: Fixed, Spherical, Revolute, Prismatic, and Rope joints with motor support.
 - **Lifecycle Management**: Robust API for adding and **removing** rigid bodies, colliders, and joints with automatic relationship cleanup.
 - **CCD**: Continuous Collision Detection for high-speed simulation.
@@ -38,7 +39,7 @@ Add `rapier_physics` to your `pubspec.yaml` dependencies:
 
 ```yaml
 dependencies:
-  rapier_physics: ^0.6.1
+  rapier_physics: ^0.7.0
 ```
 
 ### Setup
@@ -118,6 +119,7 @@ These demos include:
 5. **Character Controller**: 3D player movement with auto-stepping, slope sliding, and pushing dynamic obstacles.
 6. **Scene Queries**: Raycasting and shape casting with dynamic visualization and hit filtering.
 7. **Raycast Vehicle & Terrain**: 4WD raycast vehicle simulation with suspension physics, steering, throttle, and braking over heightfield terrain (wave, ripple, and loop tracks) with chase camera and on-screen touch controls.
+8. **Cloth Simulation**: Deformable 30×30 soft-body cloth mesh with pinned kinematic corners interacting with a dynamic sphere.
 
 ## Supported Rigid Body Types
 

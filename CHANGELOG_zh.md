@@ -2,6 +2,16 @@
 
 🌐 **Language / 語言**：[English](CHANGELOG.md) | **繁體中文**
 
+## 0.7.0
+#### 2026-12-11
+- **軟體 (SoftBody) 與布料模擬**：基於 Rapier 的 XPBD / FEM 軟體求解器，在原生 Rust FFI（iOS、macOS、Android）與 WebAssembly（`dart:js_interop`）全面新增 `SoftBody` 支援：
+  - 在 `RapierWorld` 新增 `createSoftBodyCuboid`、`createSoftBodySphere` 與 `createSoftBodyCloth` 建立方法。
+  - 新增 `SoftBody` API，支援粒子位置／速度查詢與控制（`numParticles`、`getParticlePositions`、`setParticlePosition`、`setParticleVelocity`、`setParticleKinematicTarget`）、邊界表面三角形查詢（`numBoundaryTriangles`、`getBoundaryTriangles`）及 `remove()`。
+- **布料模擬示範場景**：在 `example/lib/demos/cloth_scene.dart` 新增 `ClothScene`（示範 8），展示四個角落以運動學目標固定、並與動態落球互動的 30×30 可變形布料網格。
+- **凸包 (Convex Hull) 與凸網格 (Convex Mesh) 碰撞體**：新增 `ColliderShapeType.convexHull` 與 `ColliderShapeType.convexMesh`（`ColliderDesc.convexHull`、`ColliderDesc.convexMesh`），以及 `RapierWorld` 輔助方法（`createConvexHull`、`createConvexHullCollider`、`addConvexHull`、`createConvexMesh`、`createConvexMeshCollider`、`addConvexMesh`），完整支援原生 FFI 與 WebAssembly。
+- **升級 `rapier3d` 至 `0.36.1`**：將底層 Rust 物理引擎由 `0.35.3` 升級至 `0.36.1`，並更新 FFI 綁定（`RapierWorld`、`PhysicsPipeline::step`、`ColliderSet::remove`、`RigidBodySet::remove`）以適配 `SoftBodySet`。
+- **重新建構原生與網頁二進位檔**：重新編譯 macOS、iOS、Android 與 Web (WASM) 預編譯函式庫。
+
 ## 0.6.1
 #### 2026-11-13
 - **修復：iOS/macOS profile 與 release 建構中車輛符號遭到剔除的問題**：在 `RapierPhysicsPlugin.swift`（iOS 與 macOS）補齊車輛控制器 `@_silgen_name` 存根，避免連結器剔除 `rapier_vehicle_*` FFI 符號。

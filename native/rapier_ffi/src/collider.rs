@@ -199,7 +199,7 @@ pub extern "C" fn rapier_collider_remove(world: *mut RapierWorld, handle: u32) {
     let handle = ColliderHandle::from_raw_parts(handle, 0);
     world
         .colliders
-        .remove(handle, &mut world.islands, &mut world.bodies, true);
+        .remove(handle, &mut world.islands, &mut world.bodies, &mut world.soft_bodies, true);
 }
 
 #[no_mangle]

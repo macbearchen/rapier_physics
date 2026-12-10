@@ -1051,5 +1051,84 @@ class RapierBindingsImpl extends RapierBindings {
         )
         .toDartInt;
   }
+
+  // SoftBody
+  @override
+  int softBodyCreateCuboid(
+    int world,
+    double cx,
+    double cy,
+    double cz,
+    double hx,
+    double hy,
+    double hz,
+    int nx,
+    int ny,
+    int nz,
+  ) => throw UnsupportedError('SoftBody is not yet supported on Web');
+
+  @override
+  int softBodyCreateSphere(
+    int world,
+    double cx,
+    double cy,
+    double cz,
+    double radius,
+    int subdivisions,
+  ) => throw UnsupportedError('SoftBody is not yet supported on Web');
+
+  @override
+  int softBodyCreateCloth(
+    int world,
+    double ox,
+    double oy,
+    double oz,
+    double dux,
+    double duy,
+    double duz,
+    double dvx,
+    double dvy,
+    double dvz,
+    int nu,
+    int nv,
+  ) => throw UnsupportedError('SoftBody is not yet supported on Web');
+
+  @override
+  void softBodyRemove(int world, int handle) =>
+      throw UnsupportedError('SoftBody is not yet supported on Web');
+
+  @override
+  int softBodyNumParticles(int world, int handle) =>
+      throw UnsupportedError('SoftBody is not yet supported on Web');
+
+  @override
+  Float32List softBodyGetParticlePositions(int world, int handle) =>
+      throw UnsupportedError('SoftBody is not yet supported on Web');
+
+  @override
+  void softBodySetParticlePosition(int world, int handle, int index, double x, double y, double z) =>
+      throw UnsupportedError('SoftBody is not yet supported on Web');
+
+  @override
+  void softBodySetParticleVelocity(int world, int handle, int index, double vx, double vy, double vz) =>
+      throw UnsupportedError('SoftBody is not yet supported on Web');
+
+  @override
+  void softBodySetParticleKinematicTarget(
+    int world,
+    int handle,
+    int index,
+    double x,
+    double y,
+    double z,
+  ) => throw UnsupportedError('SoftBody is not yet supported on Web');
+
+  @override
+  int softBodyNumBoundaryTriangles(int world, int handle) =>
+      throw UnsupportedError('SoftBody is not yet supported on Web');
+
+  @override
+  Uint32List softBodyGetBoundaryTriangles(int world, int handle) =>
+      throw UnsupportedError('SoftBody is not yet supported on Web');
 }
 

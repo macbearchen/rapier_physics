@@ -507,5 +507,79 @@ class RapierBindingsImpl extends RapierBindings {
     int excludeCollider,
     int excludeRigidBody,
   ) => throw UnsupportedError('Stub');
+
+  // SoftBody
+  @override
+  int softBodyCreateCuboid(
+    int world,
+    double cx,
+    double cy,
+    double cz,
+    double hx,
+    double hy,
+    double hz,
+    int nx,
+    int ny,
+    int nz,
+  ) => throw UnsupportedError('Stub');
+
+  @override
+  int softBodyCreateSphere(
+    int world,
+    double cx,
+    double cy,
+    double cz,
+    double radius,
+    int subdivisions,
+  ) => throw UnsupportedError('Stub');
+
+  @override
+  int softBodyCreateCloth(
+    int world,
+    double ox,
+    double oy,
+    double oz,
+    double dux,
+    double duy,
+    double duz,
+    double dvx,
+    double dvy,
+    double dvz,
+    int nu,
+    int nv,
+  ) => throw UnsupportedError('Stub');
+
+  @override
+  void softBodyRemove(int world, int handle) => throw UnsupportedError('Stub');
+
+  @override
+  int softBodyNumParticles(int world, int handle) => throw UnsupportedError('Stub');
+
+  @override
+  Float32List softBodyGetParticlePositions(int world, int handle) => throw UnsupportedError('Stub');
+
+  @override
+  void softBodySetParticlePosition(int world, int handle, int index, double x, double y, double z) =>
+      throw UnsupportedError('Stub');
+
+  @override
+  void softBodySetParticleVelocity(int world, int handle, int index, double vx, double vy, double vz) =>
+      throw UnsupportedError('Stub');
+
+  @override
+  void softBodySetParticleKinematicTarget(
+    int world,
+    int handle,
+    int index,
+    double x,
+    double y,
+    double z,
+  ) => throw UnsupportedError('Stub');
+
+  @override
+  int softBodyNumBoundaryTriangles(int world, int handle) => throw UnsupportedError('Stub');
+
+  @override
+  Uint32List softBodyGetBoundaryTriangles(int world, int handle) => throw UnsupportedError('Stub');
 }
 

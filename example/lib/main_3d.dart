@@ -10,6 +10,7 @@ import 'demos/newton_cradle.dart';
 import 'demos/character_controller_scene.dart';
 import 'demos/scene_query_scene.dart';
 import 'demos/heightfield_scene.dart';
+import 'demos/cloth_scene.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -146,8 +147,10 @@ class _PanelWidgetState extends State<PanelWidget> {
       scene = BaseScene.createPhysicsScene((physicsSystem) => CharacterControllerScene(physics: physicsSystem));
     } else if (index == 5) {
       scene = BaseScene.createPhysicsScene((physicsSystem) => SceneQueryScene(physics: physicsSystem));
-    } else {
+    } else if (index == 6) {
       scene = BaseScene.createPhysicsScene((physicsSystem) => HeightfieldScene(physics: physicsSystem));
+    } else {
+      scene = BaseScene.createPhysicsScene((physicsSystem) => ClothScene(physics: physicsSystem));
     }
     await M3AppEngine.instance.setScene(scene);
   }
@@ -158,53 +161,60 @@ class _PanelWidgetState extends State<PanelWidget> {
       mainAxisAlignment: MainAxisAlignment.end,
       mainAxisSize: MainAxisSize.min,
       children: [
-        FloatingActionButton(
+        FloatingActionButton.small(
           heroTag: 'scene_01',
           backgroundColor: _selectedIndex == 0 ? Colors.lightGreen : Colors.grey,
           onPressed: () => _loadScene(0),
           child: const Icon(Icons.filter_1),
         ),
         const SizedBox(width: 10),
-        FloatingActionButton(
+        FloatingActionButton.small(
           heroTag: 'scene_02',
           backgroundColor: _selectedIndex == 1 ? Colors.lightGreen : Colors.grey,
           onPressed: () => _loadScene(1),
           child: const Icon(Icons.filter_2),
         ),
         const SizedBox(width: 10),
-        FloatingActionButton(
+        FloatingActionButton.small(
           heroTag: 'scene_03',
           backgroundColor: _selectedIndex == 2 ? Colors.lightGreen : Colors.grey,
           onPressed: () => _loadScene(2),
           child: const Icon(Icons.filter_3),
         ),
         const SizedBox(width: 10),
-        FloatingActionButton(
+        FloatingActionButton.small(
           heroTag: 'scene_04',
           backgroundColor: _selectedIndex == 3 ? Colors.lightGreen : Colors.grey,
           onPressed: () => _loadScene(3),
           child: const Icon(Icons.filter_4),
         ),
         const SizedBox(width: 10),
-        FloatingActionButton(
+        FloatingActionButton.small(
           heroTag: 'scene_05',
           backgroundColor: _selectedIndex == 4 ? Colors.lightGreen : Colors.grey,
           onPressed: () => _loadScene(4),
           child: const Icon(Icons.filter_5),
         ),
         const SizedBox(width: 10),
-        FloatingActionButton(
+        FloatingActionButton.small(
           heroTag: 'scene_06',
           backgroundColor: _selectedIndex == 5 ? Colors.lightGreen : Colors.grey,
           onPressed: () => _loadScene(5),
           child: const Icon(Icons.filter_6),
         ),
         const SizedBox(width: 10),
-        FloatingActionButton(
+        FloatingActionButton.small(
           heroTag: 'scene_07',
           backgroundColor: _selectedIndex == 6 ? Colors.lightGreen : Colors.grey,
           onPressed: () => _loadScene(6),
           child: const Icon(Icons.filter_7),
+        ),
+        const SizedBox(width: 10),
+        FloatingActionButton.small(
+          heroTag: 'scene_08',
+          backgroundColor: _selectedIndex == 7 ? Colors.lightGreen : Colors.grey,
+          onPressed: () => _loadScene(7),
+          child: const Icon(Icons.filter_8),
         ),
       ],
     );

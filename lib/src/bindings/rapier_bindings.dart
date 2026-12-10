@@ -424,6 +424,50 @@ abstract class RapierBindings {
     int excludeCollider,
     int excludeRigidBody,
   );
+
+  // SoftBody
+  int softBodyCreateCuboid(
+    int world,
+    double cx,
+    double cy,
+    double cz,
+    double hx,
+    double hy,
+    double hz,
+    int nx,
+    int ny,
+    int nz,
+  );
+  int softBodyCreateSphere(
+    int world,
+    double cx,
+    double cy,
+    double cz,
+    double radius,
+    int subdivisions,
+  );
+  int softBodyCreateCloth(
+    int world,
+    double ox,
+    double oy,
+    double oz,
+    double dux,
+    double duy,
+    double duz,
+    double dvx,
+    double dvy,
+    double dvz,
+    int nu,
+    int nv,
+  );
+  void softBodyRemove(int world, int handle);
+  int softBodyNumParticles(int world, int handle);
+  Float32List softBodyGetParticlePositions(int world, int handle);
+  void softBodySetParticlePosition(int world, int handle, int index, double x, double y, double z);
+  void softBodySetParticleVelocity(int world, int handle, int index, double vx, double vy, double vz);
+  void softBodySetParticleKinematicTarget(int world, int handle, int index, double x, double y, double z);
+  int softBodyNumBoundaryTriangles(int world, int handle);
+  Uint32List softBodyGetBoundaryTriangles(int world, int handle);
 }
 
 class RayHitData {

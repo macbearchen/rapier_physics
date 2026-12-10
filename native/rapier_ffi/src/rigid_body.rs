@@ -30,6 +30,7 @@ pub extern "C" fn rapier_rigid_body_remove(world: *mut RapierWorld, handle: u32)
         &mut world.colliders,
         &mut world.impulse_joints,
         &mut world.multibody_joints,
+        &mut world.soft_bodies,
         true,
     );
 }

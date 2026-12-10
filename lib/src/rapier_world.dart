@@ -16,6 +16,7 @@ import 'joint.dart';
 import 'rigid_body.dart';
 import 'rigid_body_desc.dart';
 import 'scene_query.dart';
+import 'soft_body.dart';
 export 'scene_query.dart';
 
 class RapierWorld {
@@ -820,5 +821,70 @@ class RapierWorld {
     );
     if (handle == 0xFFFFFFFF) return null;
     return getColliderByHandle(handle);
+  }
+
+  /// Creates a cuboid soft body centered at [center] with [halfExtents] and grid subdivisions ([nx], [ny], [nz]).
+  SoftBody createSoftBodyCuboid(
+    Vector3 center,
+    Vector3 halfExtents, {
+    int nx = 4,
+    int ny = 4,
+    int nz = 4,
+  }) {
+    final handle = bindings.softBodyCreateCuboid(
+      worldHandle,
+      center.x,
+      center.y,
+      center.z,
+      halfExtents.x,
+      halfExtents.y,
+      halfExtents.z,
+      nx,
+      ny,
+      nz,
+    );
+    return SoftBody(handle, this);
+  }
+
+  /// Creates a spherical soft body centered at [center] with [radius] and [subdivisions].
+  SoftBody createSoftBodySphere(
+    Vector3 center,
+    double radius, {
+    int subdivisions = 2,
+  }) {
+    final handle = bindings.softBodyCreateSphere(
+      worldHandle,
+      center.x,
+      center.y,
+      center.z,
+      radius,
+      subdivisions,
+    );
+    return SoftBody(handle, this);
+  }
+
+  /// Creates a cloth soft body starting at [origin] with edge vectors [du], [dv] and grid counts ([nu], [nv]).
+  SoftBody createSoftBodyCloth(
+    Vector3 origin,
+    Vector3 du,
+    Vector3 dv, {
+    int nu = 10,
+    int nv = 10,
+  }) {
+    final handle = bindings.softBodyCreateCloth(
+      worldHandle,
+      origin.x,
+      origin.y,
+      origin.z,
+      du.x,
+      du.y,
+      du.z,
+      dv.x,
+      dv.y,
+      dv.z,
+      nu,
+      nv,
+    );
+    return SoftBody(handle, this);
   }
 }

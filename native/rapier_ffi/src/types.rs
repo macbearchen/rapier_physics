@@ -31,6 +31,7 @@ pub struct RapierWorld {
 
     pub impulse_joints: ImpulseJointSet,
     pub multibody_joints: MultibodyJointSet,
+    pub soft_bodies: SoftBodySet,
 
     pub ccd_solver: CCDSolver,
 }

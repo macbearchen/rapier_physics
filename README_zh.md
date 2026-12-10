@@ -20,7 +20,8 @@
 - **場景查詢 (Scene Queries)**: 射線檢測 (`castRay`, `castRayAndGetNormal`, `intersectionWithRay`, `intersectionsWithRay`) 與形狀檢測 (`castShape`, `intersectionsWithShape`)，支持過濾標記。
 - **力與衝量**: 完整支持 `addForce`、`applyImpulse` 及其 `AtPoint` 變體。
 - **速度控制**: 直接設定線速度與角速度，實現精確的物理狀態控制。
-- **碰撞體 (Colliders)**: 支持方塊 (Box)、球體 (Sphere)、圓柱體 (Cylinder)、軸向膠囊體 (`capsuleX`, `capsuleY`, `capsuleZ`)、圓錐體 (Cone) 和 **高度場 (Heightfield)**，並支持**原生局部變換** (`localPosition`, `localRotation`)。
+- **碰撞體 (Colliders)**: 支持方塊 (Box)、球體 (Sphere)、圓柱體 (Cylinder)、軸向膠囊體 (`capsuleX`, `capsuleY`, `capsuleZ`)、圓錐體 (Cone)、**高度場 (Heightfield)**、**凸包 (`convexHull`)** 與 **凸網格 (`convexMesh`)**，並支持**原生局部變換** (`localPosition`, `localRotation`)。
+- **軟體與布料模擬 (SoftBody & Cloth)**: 支持基於 XPBD/FEM 的可變形軟體（`SoftBody`、`createSoftBodyCuboid`、`createSoftBodySphere`、`createSoftBodyCloth`），支援運動學粒子固定與邊界表面三角形查詢。
 - **關節支持 (Joints)**: 支持固定關節 (Fixed)、球形關節 (Spherical)、旋轉關節 (Revolute)、棱柱關節 (Prismatic) 和繩索關節 (Rope)，並支持馬達 (Motor)。
 - **生命週期管理**: 提供完善的剛體、碰撞體與關節的 **新增與移除** API，並自動處理內部關連清理。
 - **CCD**: 提供連續碰撞檢測 (Continuous Collision Detection)，防止高速物體穿透。
@@ -36,7 +37,7 @@
 
 ```yaml
 dependencies:
-  rapier_physics: ^0.6.0
+  rapier_physics: ^0.7.0
 ```
 
 ### 設置
@@ -116,6 +117,7 @@ flutter run -t lib/main_3d.dart
 5. **角色控制器 (Character Controller)**：3D 玩家角色移動、台階跨越、斜坡滑行與動態障礙物推擠。
 6. **場景查詢 (Scene Queries)**：動態射線與形狀檢測、射線交點可視化與碰撞過濾。
 7. **射線車輛與高度場地形 (Raycast Vehicle & Terrain)**：具備懸吊模擬、轉向、四輪驅動與煞車的射線車輛模擬，支援後方鎖定追隨鏡頭與螢幕觸控控制盤，馳騁於波浪、漣漪與拱形環道等起伏的高度場地形之上。
+8. **布料模擬 (Cloth Simulation)**：具備四個運動學固定角落的 30×30 可變形軟體布料網格，並與動態落球產生互動。
 
 ## 支持的剛體類型 (Rigid Body Types)
 

@@ -8,7 +8,7 @@ pub extern "C" fn rapier_version() -> *const c_char {
     static VERSION_CSTR: OnceLock<std::ffi::CString> = OnceLock::new();
     VERSION_CSTR
         .get_or_init(|| {
-            let version_str = format!("{}+20261026", rapier3d::VERSION);
+            let version_str = format!("{}+20261210", rapier3d::VERSION);
             std::ffi::CString::new(version_str).unwrap()
         })
         .as_ptr()
@@ -32,6 +32,7 @@ pub extern "C" fn rapier_world_create() -> *mut RapierWorld {
 
         impulse_joints: ImpulseJointSet::new(),
         multibody_joints: MultibodyJointSet::new(),
+        soft_bodies: SoftBodySet::new(),
 
         ccd_solver: CCDSolver::new(),
     };
@@ -68,6 +69,7 @@ pub extern "C" fn rapier_world_step(world: *mut RapierWorld) {
         &mut world.colliders,
         &mut world.impulse_joints,
         &mut world.multibody_joints,
+        &mut world.soft_bodies,
         &mut world.ccd_solver,
         &(),
         &(),
