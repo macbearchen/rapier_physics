@@ -11,6 +11,7 @@
 [**網頁版線上展示**](https://macbearchen.github.io/rapier_physics/)
 
 ![Physics Demos](https://raw.githubusercontent.com/macbearchen/rapier_physics/main/img/physics_demos.gif)
+![Cloth Simulation](https://raw.githubusercontent.com/macbearchen/rapier_physics/main/img/cloth_scene.png)
 
 ## 特色
 

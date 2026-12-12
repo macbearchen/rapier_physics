@@ -11,6 +11,7 @@ A high-performance physics engine for Flutter, powered by [Rapier](https://rapie
 [**Live Web Demo**](https://macbearchen.github.io/rapier_physics/)
 
 ![Physics Demos](https://raw.githubusercontent.com/macbearchen/rapier_physics/main/img/physics_demos.gif)
+![Cloth Simulation](https://raw.githubusercontent.com/macbearchen/rapier_physics/main/img/cloth_scene.png)
 
 ## Features
 

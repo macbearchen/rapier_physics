@@ -71,7 +71,7 @@ class ClothScene extends BaseScene {
 
     final boxPos = Vector3(0, 2, 1);
 
-    final box = addMesh(M3Mesh(M3BoxGeom(1, 1, 1)), boxPos)..color = Colors.lightGreen;
+    final box = addMesh(M3Mesh(M3BoxGeom(1, 1, 1)), boxPos)..color = Colors.blue;
     final rbBox = physicsSystem.addBox(0.5, 0.5, 0.5, desc: M3RigidBodyDesc.dynamic()..position = boxPos);
     physicsSystem.attachEntity(box, rbBox);
   }
