@@ -7,7 +7,7 @@
 - **SoftBody & Cloth Simulation**: Added `SoftBody` support powered by Rapier's XPBD / FEM soft-body solver across Rust FFI (iOS, macOS, Android, Windows) and WebAssembly (`dart:js_interop` & `rapier.js`):
   - Added `RapierWorld.createSoftBodyCuboid`, `createSoftBodySphere`, and `createSoftBodyCloth`.
   - Added `SoftBody` API for particle queries & control (`numParticles`, `getParticlePositions`, `setParticlePosition`, `setParticleVelocity`, `setParticleKinematicTarget`), surface mesh queries (`numBoundaryTriangles`, `getBoundaryTriangles`), and `remove()`.
-- **Cloth Demo Scene**: Added `ClothScene` (Demo 8) in `example/lib/demos/cloth_scene.dart`, demonstrating a 30×30 deformable cloth mesh with pinned kinematic corners interacting with a dynamic falling sphere.
+- **Cloth Demo Scene**: Added `ClothScene` (Demo 8) in `example/lib/demos/cloth_scene.dart`, demonstrating a 50×50 deformable cloth mesh with pinned kinematic corners interacting with a dynamic falling sphere.
 - **Convex Hull & Convex Mesh Colliders**: Added `ColliderShapeType.convexHull` and `ColliderShapeType.convexMesh` (`ColliderDesc.convexHull`, `ColliderDesc.convexMesh`) along with `RapierWorld` helpers (`createConvexHull`, `createConvexHullCollider`, `addConvexHull`, `createConvexMesh`, `createConvexMeshCollider`, `addConvexMesh`) across native FFI and WebAssembly.
 - **Upgrade `rapier3d` to `0.36.1`**: Updated the underlying Rust physics engine from `0.35.3` to `0.36.1` and adapted FFI bindings (`RapierWorld`, `PhysicsPipeline::step`, `ColliderSet::remove`, `RigidBodySet::remove`) for `SoftBodySet`.
 - **Rebuilt Native & Web Binaries**: Rebuilt prebuilt libraries for macOS, iOS, Android, Windows (`prebuilt/rapier_ffi.dll`), and Web (`rapier_ffi.wasm` & `rapier.js`).
