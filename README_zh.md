@@ -4,6 +4,8 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 ![Platform](https://img.shields.io/badge/platform-ios%20%7C%20android%20%7C%20macos%20%7C%20windows%20%7C%20web-blue)
 
+[English](./README.md)
+
 這是一個基於 [Rapier](https://rapier.rs/) 的 Flutter 高性能物理引擎。此套件透過 Rust 和 WebAssembly 提供 3D 物理模擬的跨平台支持。
 
 [**網頁版線上展示**](https://macbearchen.github.io/rapier_physics/)
@@ -21,7 +23,7 @@
 - **力與衝量**: 完整支持 `addForce`、`applyImpulse` 及其 `AtPoint` 變體。
 - **速度控制**: 直接設定線速度與角速度，實現精確的物理狀態控制。
 - **碰撞體 (Colliders)**: 支持方塊 (Box)、球體 (Sphere)、圓柱體 (Cylinder)、軸向膠囊體 (`capsuleX`, `capsuleY`, `capsuleZ`)、圓錐體 (Cone)、**高度場 (Heightfield)**、**凸包 (`convexHull`)** 與 **凸網格 (`convexMesh`)**，並支持**原生局部變換** (`localPosition`, `localRotation`)。
-- **軟體與布料模擬 (SoftBody & Cloth)**: 支持基於 XPBD/FEM 的可變形軟體（`SoftBody`、`createSoftBodyCuboid`、`createSoftBodySphere`、`createSoftBodyCloth`），支援運動學粒子固定與邊界表面三角形查詢。
+- **軟體與布料模擬 (SoftBody & Cloth)**: 支持基於 XPBD/FEM 的可變形軟體（`SoftBody`、`createSoftBodyCuboid`、`createSoftBodySphere`、`createSoftBodyCloth`），完整支援原生 FFI 與 WebAssembly，並提供運動學粒子固定與邊界表面三角形查詢。
 - **關節支持 (Joints)**: 支持固定關節 (Fixed)、球形關節 (Spherical)、旋轉關節 (Revolute)、棱柱關節 (Prismatic) 和繩索關節 (Rope)，並支持馬達 (Motor)。
 - **生命週期管理**: 提供完善的剛體、碰撞體與關節的 **新增與移除** API，並自動處理內部關連清理。
 - **CCD**: 提供連續碰撞檢測 (Continuous Collision Detection)，防止高速物體穿透。

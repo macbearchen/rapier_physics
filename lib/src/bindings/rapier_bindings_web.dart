@@ -1065,7 +1065,20 @@ class RapierBindingsImpl extends RapierBindings {
     int nx,
     int ny,
     int nz,
-  ) => throw UnsupportedError('SoftBody is not yet supported on Web');
+  ) => web_ffi
+      .rapier_soft_body_create_cuboid(
+        world.toJS,
+        cx.toJS,
+        cy.toJS,
+        cz.toJS,
+        hx.toJS,
+        hy.toJS,
+        hz.toJS,
+        nx.toJS,
+        ny.toJS,
+        nz.toJS,
+      )
+      .toDartInt;
 
   @override
   int softBodyCreateSphere(
@@ -1075,7 +1088,16 @@ class RapierBindingsImpl extends RapierBindings {
     double cz,
     double radius,
     int subdivisions,
-  ) => throw UnsupportedError('SoftBody is not yet supported on Web');
+  ) => web_ffi
+      .rapier_soft_body_create_sphere(
+        world.toJS,
+        cx.toJS,
+        cy.toJS,
+        cz.toJS,
+        radius.toJS,
+        subdivisions.toJS,
+      )
+      .toDartInt;
 
   @override
   int softBodyCreateCloth(
@@ -1091,27 +1113,42 @@ class RapierBindingsImpl extends RapierBindings {
     double dvz,
     int nu,
     int nv,
-  ) => throw UnsupportedError('SoftBody is not yet supported on Web');
+  ) => web_ffi
+      .rapier_soft_body_create_cloth(
+        world.toJS,
+        ox.toJS,
+        oy.toJS,
+        oz.toJS,
+        dux.toJS,
+        duy.toJS,
+        duz.toJS,
+        dvx.toJS,
+        dvy.toJS,
+        dvz.toJS,
+        nu.toJS,
+        nv.toJS,
+      )
+      .toDartInt;
 
   @override
   void softBodyRemove(int world, int handle) =>
-      throw UnsupportedError('SoftBody is not yet supported on Web');
+      web_ffi.rapier_soft_body_remove(world.toJS, handle.toJS);
 
   @override
   int softBodyNumParticles(int world, int handle) =>
-      throw UnsupportedError('SoftBody is not yet supported on Web');
+      web_ffi.rapier_soft_body_num_particles(world.toJS, handle.toJS).toDartInt;
 
   @override
   Float32List softBodyGetParticlePositions(int world, int handle) =>
-      throw UnsupportedError('SoftBody is not yet supported on Web');
+      web_ffi.rapier_soft_body_get_particle_positions(world.toJS, handle.toJS).toDart;
 
   @override
   void softBodySetParticlePosition(int world, int handle, int index, double x, double y, double z) =>
-      throw UnsupportedError('SoftBody is not yet supported on Web');
+      web_ffi.rapier_soft_body_set_particle_position(world.toJS, handle.toJS, index.toJS, x.toJS, y.toJS, z.toJS);
 
   @override
   void softBodySetParticleVelocity(int world, int handle, int index, double vx, double vy, double vz) =>
-      throw UnsupportedError('SoftBody is not yet supported on Web');
+      web_ffi.rapier_soft_body_set_particle_velocity(world.toJS, handle.toJS, index.toJS, vx.toJS, vy.toJS, vz.toJS);
 
   @override
   void softBodySetParticleKinematicTarget(
@@ -1121,14 +1158,21 @@ class RapierBindingsImpl extends RapierBindings {
     double x,
     double y,
     double z,
-  ) => throw UnsupportedError('SoftBody is not yet supported on Web');
+  ) => web_ffi.rapier_soft_body_set_particle_kinematic_target(
+    world.toJS,
+    handle.toJS,
+    index.toJS,
+    x.toJS,
+    y.toJS,
+    z.toJS,
+  );
 
   @override
   int softBodyNumBoundaryTriangles(int world, int handle) =>
-      throw UnsupportedError('SoftBody is not yet supported on Web');
+      web_ffi.rapier_soft_body_num_boundary_triangles(world.toJS, handle.toJS).toDartInt;
 
   @override
   Uint32List softBodyGetBoundaryTriangles(int world, int handle) =>
-      throw UnsupportedError('SoftBody is not yet supported on Web');
+      web_ffi.rapier_soft_body_get_boundary_triangles(world.toJS, handle.toJS).toDart;
 }
 

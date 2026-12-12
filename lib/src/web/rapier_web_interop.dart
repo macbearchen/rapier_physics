@@ -721,3 +721,101 @@ external JSNumber rapier_vehicle_wheel_ground_object(
   JSNumber wheelIndex,
 );
 
+// ==========================================
+// Soft Body
+// ==========================================
+
+@JS()
+external JSNumber rapier_soft_body_create_cuboid(
+  JSNumber world,
+  JSNumber cx,
+  JSNumber cy,
+  JSNumber cz,
+  JSNumber hx,
+  JSNumber hy,
+  JSNumber hz,
+  JSNumber nx,
+  JSNumber ny,
+  JSNumber nz,
+);
+
+@JS()
+external JSNumber rapier_soft_body_create_sphere(
+  JSNumber world,
+  JSNumber cx,
+  JSNumber cy,
+  JSNumber cz,
+  JSNumber radius,
+  JSNumber subdivisions,
+);
+
+@JS()
+external JSNumber rapier_soft_body_create_cloth(
+  JSNumber world,
+  JSNumber ox,
+  JSNumber oy,
+  JSNumber oz,
+  JSNumber dux,
+  JSNumber duy,
+  JSNumber duz,
+  JSNumber dvx,
+  JSNumber dvy,
+  JSNumber dvz,
+  JSNumber nu,
+  JSNumber nv,
+);
+
+@JS()
+external void rapier_soft_body_remove(JSNumber world, JSNumber handle);
+
+@JS()
+external JSNumber rapier_soft_body_num_particles(JSNumber world, JSNumber handle);
+
+@JS()
+external JSFloat32Array rapier_soft_body_get_particle_positions(
+  JSNumber world,
+  JSNumber handle,
+);
+
+@JS()
+external void rapier_soft_body_set_particle_position(
+  JSNumber world,
+  JSNumber handle,
+  JSNumber index,
+  JSNumber x,
+  JSNumber y,
+  JSNumber z,
+);
+
+@JS()
+external void rapier_soft_body_set_particle_velocity(
+  JSNumber world,
+  JSNumber handle,
+  JSNumber index,
+  JSNumber vx,
+  JSNumber vy,
+  JSNumber vz,
+);
+
+@JS()
+external void rapier_soft_body_set_particle_kinematic_target(
+  JSNumber world,
+  JSNumber handle,
+  JSNumber index,
+  JSNumber x,
+  JSNumber y,
+  JSNumber z,
+);
+
+@JS()
+external JSNumber rapier_soft_body_num_boundary_triangles(
+  JSNumber world,
+  JSNumber handle,
+);
+
+@JS()
+external JSUint32Array rapier_soft_body_get_boundary_triangles(
+  JSNumber world,
+  JSNumber handle,
+);
+

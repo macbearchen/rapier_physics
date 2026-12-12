@@ -565,6 +565,63 @@ window.rapier_vehicle_wheel_ground_object = (vehicle, wheelIndex) =>
     rapier_exports.rapier_vehicle_wheel_ground_object(vehicle, wheelIndex);
 
 // ==========================================
+// Soft Body
+// ==========================================
+
+window.rapier_soft_body_create_cuboid = (world, cx, cy, cz, hx, hy, hz, nx, ny, nz) =>
+    rapier_exports.rapier_soft_body_create_cuboid(world, cx, cy, cz, hx, hy, hz, nx, ny, nz);
+
+window.rapier_soft_body_create_sphere = (world, cx, cy, cz, radius, subdivisions) =>
+    rapier_exports.rapier_soft_body_create_sphere(world, cx, cy, cz, radius, subdivisions);
+
+window.rapier_soft_body_create_cloth = (world, ox, oy, oz, dux, duy, duz, dvx, dvy, dvz, nu, nv) =>
+    rapier_exports.rapier_soft_body_create_cloth(world, ox, oy, oz, dux, duy, duz, dvx, dvy, dvz, nu, nv);
+
+window.rapier_soft_body_remove = (world, handle) =>
+    rapier_exports.rapier_soft_body_remove(world, handle);
+
+window.rapier_soft_body_num_particles = (world, handle) =>
+    rapier_exports.rapier_soft_body_num_particles(world, handle);
+
+window.rapier_soft_body_get_particle_positions = (world, handle) => {
+    const count = rapier_exports.rapier_soft_body_num_particles(world, handle);
+    if (count === 0) return new Float32Array(0);
+    const byteLen = count * 3 * 4;
+    const ptr = rapier_exports.rapier_malloc(byteLen);
+    try {
+        const written = rapier_exports.rapier_soft_body_get_particle_positions(world, handle, ptr, count);
+        return new Float32Array(rapier_exports.memory.buffer, ptr, written * 3).slice();
+    } finally {
+        rapier_exports.rapier_free(ptr, byteLen);
+    }
+};
+
+window.rapier_soft_body_set_particle_position = (world, handle, index, x, y, z) =>
+    rapier_exports.rapier_soft_body_set_particle_position(world, handle, index, x, y, z);
+
+window.rapier_soft_body_set_particle_velocity = (world, handle, index, vx, vy, vz) =>
+    rapier_exports.rapier_soft_body_set_particle_velocity(world, handle, index, vx, vy, vz);
+
+window.rapier_soft_body_set_particle_kinematic_target = (world, handle, index, x, y, z) =>
+    rapier_exports.rapier_soft_body_set_particle_kinematic_target(world, handle, index, x, y, z);
+
+window.rapier_soft_body_num_boundary_triangles = (world, handle) =>
+    rapier_exports.rapier_soft_body_num_boundary_triangles(world, handle);
+
+window.rapier_soft_body_get_boundary_triangles = (world, handle) => {
+    const count = rapier_exports.rapier_soft_body_num_boundary_triangles(world, handle);
+    if (count === 0) return new Uint32Array(0);
+    const byteLen = count * 3 * 4;
+    const ptr = rapier_exports.rapier_malloc(byteLen);
+    try {
+        const written = rapier_exports.rapier_soft_body_get_boundary_triangles(world, handle, ptr, count);
+        return new Uint32Array(rapier_exports.memory.buffer, ptr, written * 3).slice();
+    } finally {
+        rapier_exports.rapier_free(ptr, byteLen);
+    }
+};
+
+// ==========================================
 // Memory Management
 // ==========================================
 

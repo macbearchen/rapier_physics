@@ -23,7 +23,7 @@ A high-performance physics engine for Flutter, powered by [Rapier](https://rapie
 - **Force & Impulse**: Full support for `addForce`, `applyImpulse`, and their `AtPoint` variants.
 - **Velocity Control**: Set linear and angular velocities directly for precise state control.
 - **Colliders**: Box, Sphere, Cylinder, Capsule (`capsuleX`, `capsuleY`, `capsuleZ`), Cone, **Heightfield**, **Convex Hull** (`convexHull`), and **Convex Mesh** (`convexMesh`) colliders with **native local transform support** (`localPosition`, `localRotation`).
-- **SoftBody & Cloth**: Deformable XPBD/FEM soft bodies (`SoftBody`, `createSoftBodyCuboid`, `createSoftBodySphere`, `createSoftBodyCloth`) with kinematic particle pinning and boundary surface triangle queries.
+- **SoftBody & Cloth**: Deformable XPBD/FEM soft bodies (`SoftBody`, `createSoftBodyCuboid`, `createSoftBodySphere`, `createSoftBodyCloth`) across native FFI and WebAssembly, with kinematic particle pinning and boundary surface triangle queries.
 - **Joints Support**: Fixed, Spherical, Revolute, Prismatic, and Rope joints with motor support.
 - **Lifecycle Management**: Robust API for adding and **removing** rigid bodies, colliders, and joints with automatic relationship cleanup.
 - **CCD**: Continuous Collision Detection for high-speed simulation.
