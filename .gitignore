@@ -43,3 +43,5 @@ native/rapier_ffi/target
 /android/app/profile
 /android/app/release
 android/.gradle/
+# Locally/CI-built Linux library for running tests (not shipped)
+prebuilt/librapier_ffi.so
