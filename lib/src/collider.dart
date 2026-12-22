@@ -5,35 +5,60 @@ class Collider {
   final int handle;
   final RigidBody body;
 
-  Collider(this.handle, this.body);
+  /// World lifecycle epoch at creation; see [RapierWorld.epoch].
+  final int epoch;
+
+  Collider(this.handle, this.body) : epoch = body.epoch;
+
+  void _checkAlive() => body.world.checkAliveEpoch(epoch);
 
   /// The local position of the collider relative to its parent rigid-body.
-  Vector3 get position => RapierWorld.bindings.getColliderPosition(body.world.worldHandle, handle);
+  Vector3 get position {
+    _checkAlive();
+    return RapierWorld.bindings.getColliderPosition(body.world.worldHandle, handle);
+  }
   void setPosition(Vector3 value) {
+    _checkAlive();
     RapierWorld.bindings.setColliderPosition(body.world.worldHandle, handle, value.x, value.y, value.z);
   }
 
   /// The local rotation of the collider relative to its parent rigid-body.
-  Quaternion get rotation => RapierWorld.bindings.getColliderRotation(body.world.worldHandle, handle);
+  Quaternion get rotation {
+    _checkAlive();
+    return RapierWorld.bindings.getColliderRotation(body.world.worldHandle, handle);
+  }
   void setRotation(Quaternion value) {
+    _checkAlive();
     RapierWorld.bindings.setColliderRotation(body.world.worldHandle, handle, value.x, value.y, value.z, value.w);
   }
 
   /// The density of the collider in kg/m³. Affects the body's mass if the body is dynamic.
-  double get density => RapierWorld.bindings.getColliderDensity(body.world.worldHandle, handle);
+  double get density {
+    _checkAlive();
+    return RapierWorld.bindings.getColliderDensity(body.world.worldHandle, handle);
+  }
   set density(double value) {
+    _checkAlive();
     RapierWorld.bindings.setColliderDensity(body.world.worldHandle, handle, value);
   }
 
   /// The friction coefficient of the collider. 0 = no friction, 1 = high friction.
-  double get friction => RapierWorld.bindings.getColliderFriction(body.world.worldHandle, handle);
+  double get friction {
+    _checkAlive();
+    return RapierWorld.bindings.getColliderFriction(body.world.worldHandle, handle);
+  }
   set friction(double value) {
+    _checkAlive();
     RapierWorld.bindings.setColliderFriction(body.world.worldHandle, handle, value);
   }
 
   /// The restitution (bounciness) of the collider. 0 = no bounce, 1 = perfect bounce.
-  double get restitution => RapierWorld.bindings.getColliderRestitution(body.world.worldHandle, handle);
+  double get restitution {
+    _checkAlive();
+    return RapierWorld.bindings.getColliderRestitution(body.world.worldHandle, handle);
+  }
   set restitution(double value) {
+    _checkAlive();
     RapierWorld.bindings.setColliderRestitution(body.world.worldHandle, handle, value);
   }
 }

@@ -17,12 +17,64 @@ import 'rigid_body.dart';
 import 'rigid_body_desc.dart';
 import 'scene_query.dart';
 import 'soft_body.dart';
+import 'vehicle_controller.dart';
 export 'scene_query.dart';
 
 class RapierWorld {
   static final RapierBindings bindings = rapier_bindings.RapierBindingsImpl();
   int _worldHandle = 0;
   RigidBody? _groundBody;
+
+  /// Incremented on every [init] and [destroy]. Objects created by this
+  /// world capture the epoch at creation; after a destroy + re-init their
+  /// epoch no longer matches, so stale objects throw instead of silently
+  /// operating on the new native world by handle.
+  int _epoch = 0;
+  bool _initializing = false;
+
+  /// Current lifecycle epoch. Internal: captured by world objects at
+  /// creation to detect use after destroy/re-init.
+  int get epoch => _epoch;
+
+  /// Throws [StateError] if this world is not initialized or has been
+  /// destroyed. Every method that touches the native world calls this
+  /// first, so misuse fails fast instead of passing a null handle into
+  /// native code or silently no-oping.
+  void checkAlive() {
+    if (_worldHandle == 0) {
+      throw StateError('RapierWorld is not initialized or has been destroyed.');
+    }
+  }
+
+  /// [checkAlive] plus an epoch match for objects created by this world.
+  void checkAliveEpoch(int objectEpoch) {
+    checkAlive();
+    if (objectEpoch != _epoch) {
+      throw StateError(
+        'This object belongs to a previous incarnation of the RapierWorld '
+        '(the world was destroyed and re-initialized).',
+      );
+    }
+  }
+
+  void _checkBody(RigidBody body) {
+    if (!identical(body.world, this)) {
+      throw StateError('RigidBody belongs to a different RapierWorld.');
+    }
+    checkAliveEpoch(body.epoch);
+  }
+
+  void _checkCollider(Collider collider) {
+    if (!identical(collider.body.world, this)) {
+      throw StateError('Collider belongs to a different RapierWorld.');
+    }
+    checkAliveEpoch(collider.epoch);
+  }
+
+  void _checkJoint(Joint joint) {
+    _checkBody(joint.body1);
+    checkAliveEpoch(joint.epoch);
+  }
 
   int get worldHandle => _worldHandle;
 
@@ -39,11 +91,39 @@ class RapierWorld {
   final List<RigidBody> _bodies = [];
   final List<Collider> _colliders = [];
   final List<Joint> _joints = [];
+  final List<SoftBody> _softBodies = [];
+  final List<KinematicCharacterController> _characterControllers = [];
+  final List<VehicleController> _vehicleControllers = [];
+
+  /// Internal: called by controller factories so [destroy] can dispose
+  /// controllers the user forgot.
+  void registerCharacterController(KinematicCharacterController controller) =>
+      _characterControllers.add(controller);
+
+  /// Internal: see [registerCharacterController].
+  void registerVehicleController(VehicleController controller) => _vehicleControllers.add(controller);
+
+  /// Internal: called by controller dispose so [destroy] does not
+  /// dispose them twice.
+  void unregisterCharacterController(KinematicCharacterController controller) =>
+      _characterControllers.remove(controller);
+
+  /// Internal: see [unregisterCharacterController].
+  void unregisterVehicleController(VehicleController controller) => _vehicleControllers.remove(controller);
 
   RapierWorld();
 
   Future<void> init({Vector3? gravity}) async {
-    await RapierWorld.bindings.init();
+    if (_worldHandle != 0 || _initializing) {
+      throw StateError('RapierWorld is already initialized. Call destroy() before init() again.');
+    }
+    _initializing = true;
+    try {
+      await RapierWorld.bindings.init();
+    } finally {
+      _initializing = false;
+    }
+    _epoch++;
     _worldHandle = RapierWorld.bindings.createWorld();
     if (gravity != null) {
       setGravity(gravity.x, gravity.y, gravity.z);
@@ -53,9 +133,8 @@ class RapierWorld {
   }
 
   void setGravity(double x, double y, double z) {
-    if (_worldHandle != 0) {
-      bindings.setGravity(_worldHandle, x, y, z);
-    }
+    checkAlive();
+    bindings.setGravity(_worldHandle, x, y, z);
   }
 
   void dispose() => destroy();
@@ -63,11 +142,27 @@ class RapierWorld {
   void destroy() {
     final handle = _worldHandle;
     if (handle != 0) {
+      // Dispose controllers and remove soft bodies while the native
+      // world is still alive; afterwards every object from this epoch
+      // throws on use via the epoch bump.
+      for (final controller in List.of(_characterControllers)) {
+        controller.dispose();
+      }
+      for (final controller in List.of(_vehicleControllers)) {
+        controller.dispose();
+      }
+      for (final softBody in _softBodies) {
+        bindings.softBodyRemove(handle, softBody.handle);
+      }
       _worldHandle = 0;
+      _epoch++;
       _groundBody = null;
       _bodies.clear();
       _colliders.clear();
       _joints.clear();
+      _softBodies.clear();
+      _characterControllers.clear();
+      _vehicleControllers.clear();
       _bodyColliders.clear();
       _bodyJoints.clear();
       bindings.destroyWorld(handle);
@@ -77,22 +172,24 @@ class RapierWorld {
   String get version => bindings.getVersion();
 
   /// Gets the current simulation timestep (dt).
-  double get timestep => bindings.getTimestep(_worldHandle);
+  double get timestep {
+    checkAlive();
+    return bindings.getTimestep(_worldHandle);
+  }
 
   /// Sets the simulation timestep (dt).
   set timestep(double value) {
-    if (_worldHandle != 0) {
-      bindings.setTimestep(_worldHandle, value);
-    }
+    checkAlive();
+    bindings.setTimestep(_worldHandle, value);
   }
 
   void step() {
-    if (_worldHandle != 0) {
-      bindings.stepWorld(_worldHandle);
-    }
+    checkAlive();
+    bindings.stepWorld(_worldHandle);
   }
 
   RigidBody createRigidBody(RigidBodyDesc desc) {
+    checkAlive();
     final handle = bindings.createRigidBody(_worldHandle, desc);
     final body = RigidBody(handle, this);
     _bodies.add(body);
@@ -191,6 +288,7 @@ class RapierWorld {
     if (desc.shapeType == ColliderShapeType.convexMesh && desc.points != null && desc.indices != null) {
       return createConvexMeshCollider(body, desc.points!, desc.indices!, desc: desc);
     }
+    _checkBody(body);
     final handle = bindings.createCollider(_worldHandle, body.handle, desc);
     if (handle == 0xFFFFFFFF) {
       throw StateError('Failed to create collider: rigid body handle is invalid or stale.');
@@ -202,6 +300,7 @@ class RapierWorld {
 
   Collider createHeightfieldCollider(RigidBody body, Float32List heights, int nrows, int ncols, Vector3 scale) {
     _validateHeightfield(heights, nrows, ncols);
+    _checkBody(body);
     final handle = bindings.createHeightfieldCollider(
       _worldHandle,
       body.handle,
@@ -223,6 +322,7 @@ class RapierWorld {
   /// Creates a convex hull collider attached to [body] from flat [points] (`[x0, y0, z0, x1, y1, z1, ...]`).
   Collider createConvexHullCollider(RigidBody body, Float32List points, {ColliderDesc? desc}) {
     _validateConvexPoints(points);
+    _checkBody(body);
     final handle = bindings.createConvexHullCollider(_worldHandle, body.handle, points, desc: desc);
     if (handle == 0xFFFFFFFF) {
       throw StateError('Failed to compute convex hull from points.');
@@ -252,6 +352,7 @@ class RapierWorld {
     ColliderDesc? desc,
   }) {
     _validateConvexMesh(points, indices);
+    _checkBody(body);
     final handle = bindings.createConvexMeshCollider(_worldHandle, body.handle, points, indices, desc: desc);
     if (handle == 0xFFFFFFFF) {
       throw StateError('Failed to create convex mesh collider from points and indices.');
@@ -351,6 +452,8 @@ class RapierWorld {
     Vector3 anchor2,
     Quaternion rot2,
   ) {
+    _checkBody(body1);
+    _checkBody(body2);
     final handle = bindings.createFixedJoint(
       _worldHandle,
       body1.handle,
@@ -380,6 +483,8 @@ class RapierWorld {
 
   /// Spherical joint — allows free rotation in all directions (ball-and-socket).
   SphericalJoint addSphericalJoint(RigidBody body1, RigidBody body2, Vector3 anchor1, Vector3 anchor2) {
+    _checkBody(body1);
+    _checkBody(body2);
     final handle = bindings.createSphericalJoint(
       _worldHandle,
       body1.handle,
@@ -401,6 +506,8 @@ class RapierWorld {
 
   /// Revolute joint — allows rotation around a single axis (hinge).
   RevoluteJoint addRevoluteJoint(RigidBody body1, RigidBody body2, Vector3 axis, Vector3 anchor1, Vector3 anchor2) {
+    _checkBody(body1);
+    _checkBody(body2);
     final handle = bindings.createRevoluteJoint(
       _worldHandle,
       body1.handle,
@@ -425,6 +532,8 @@ class RapierWorld {
 
   /// Prismatic joint — allows translation along a single axis (slider).
   PrismaticJoint addPrismaticJoint(RigidBody body1, RigidBody body2, Vector3 axis, Vector3 anchor1, Vector3 anchor2) {
+    _checkBody(body1);
+    _checkBody(body2);
     final handle = bindings.createPrismaticJoint(
       _worldHandle,
       body1.handle,
@@ -449,6 +558,8 @@ class RapierWorld {
 
   /// Generic joint — all axes configurable via [lockJointAxis] and [setJointLimits].
   GenericJoint addGenericJoint(RigidBody body1, RigidBody body2, Vector3 anchor1, Vector3 anchor2) {
+    _checkBody(body1);
+    _checkBody(body2);
     final handle = bindings.createGenericJoint(
       _worldHandle,
       body1.handle,
@@ -470,6 +581,8 @@ class RapierWorld {
 
   /// Rope joint — constrains two bodies within a maximum distance.
   RopeJoint addRopeJoint(RigidBody body1, RigidBody body2, Vector3 anchor1, Vector3 anchor2, double maxDistance) {
+    _checkBody(body1);
+    _checkBody(body2);
     final handle = bindings.createRopeJoint(
       _worldHandle,
       body1.handle,
@@ -502,6 +615,7 @@ class RapierWorld {
     Vector3 worldAnchor,
     Quaternion worldRot,
   ) {
+    _checkBody(body);
     final ground = groundBody;
     final handle = bindings.createFixedJoint(
       _worldHandle,
@@ -532,6 +646,7 @@ class RapierWorld {
 
   /// Pins [body] to a fixed point in world space using a [SphericalJoint].
   SphericalJoint addSphericalJointToWorld(RigidBody body, Vector3 localAnchor, Vector3 worldAnchor) {
+    _checkBody(body);
     final ground = groundBody;
     final handle = bindings.createSphericalJoint(
       _worldHandle,
@@ -554,6 +669,7 @@ class RapierWorld {
 
   /// Anchors [body] to the world with a [RevoluteJoint] spinning around [worldAxis].
   RevoluteJoint addRevoluteJointToWorld(RigidBody body, Vector3 worldAxis, Vector3 localAnchor, Vector3 worldAnchor) {
+    _checkBody(body);
     final ground = groundBody;
     final handle = bindings.createRevoluteJoint(
       _worldHandle,
@@ -579,6 +695,7 @@ class RapierWorld {
 
   /// Anchors [body] to the world with a [PrismaticJoint] sliding along [worldAxis].
   PrismaticJoint addPrismaticJointToWorld(RigidBody body, Vector3 worldAxis, Vector3 localAnchor, Vector3 worldAnchor) {
+    _checkBody(body);
     final ground = groundBody;
     final handle = bindings.createPrismaticJoint(
       _worldHandle,
@@ -607,10 +724,12 @@ class RapierWorld {
   //--------------------------
 
   void lockJointAxis(Joint joint, JointAxis axis, bool locked) {
+    _checkJoint(joint);
     bindings.lockJointAxis(_worldHandle, joint.handle, axis.index, locked);
   }
 
   void setJointLimits(Joint joint, JointAxis axis, double min, double max) {
+    _checkJoint(joint);
     bindings.setJointLimits(_worldHandle, joint.handle, axis.index, min, max);
   }
 
@@ -625,6 +744,7 @@ class RapierWorld {
     double stiffness = 0,
     double damping = 0,
   }) {
+    _checkJoint(joint);
     bindings.configureRevoluteJointMotor(_worldHandle, joint.handle, targetPos, targetVel, stiffness, damping);
   }
 
@@ -635,6 +755,7 @@ class RapierWorld {
     double stiffness = 0,
     double damping = 0,
   }) {
+    _checkJoint(joint);
     bindings.configurePrismaticJointMotor(_worldHandle, joint.handle, targetPos, targetVel, stiffness, damping);
   }
 
@@ -646,6 +767,7 @@ class RapierWorld {
     double stiffness = 0,
     double damping = 0,
   }) {
+    _checkJoint(joint);
     bindings.configureJointMotor(_worldHandle, joint.handle, axis.index, targetPos, targetVel, stiffness, damping);
   }
 
@@ -654,47 +776,56 @@ class RapierWorld {
   //--------------------------
 
   void removeRigidBody(RigidBody rb) {
-    if (_worldHandle != 0) {
-      // 1. Remove attached colliders from our tracking
-      final attachedColliders = getBodyColliders(rb);
-      for (final c in attachedColliders) {
-        _colliders.remove(c);
-      }
-      _bodyColliders.remove(rb);
-
-      // 2. Remove attached joints from our tracking
-      final attachedJoints = getBodyJoints(rb);
-      for (final j in attachedJoints) {
-        _joints.remove(j);
-        // Also remove from the OTHER body's joint list
-        final other = (j.body1 == rb) ? j.body2 : j.body1;
-        _bodyJoints[other]?.remove(j);
-      }
-      _bodyJoints.remove(rb);
-
-      // 3. Remove from native world
-      bindings.removeRigidBody(_worldHandle, rb.handle);
-
-      // 4. Remove from our list
-      _bodies.remove(rb);
+    _checkBody(rb);
+    if (identical(rb, _groundBody) || rb.handle == _groundBody?.handle) {
+      throw StateError('The ground body cannot be removed; it anchors joints to the world.');
     }
+    // 1. Remove attached colliders from our tracking
+    final attachedColliders = getBodyColliders(rb);
+    for (final c in attachedColliders) {
+      _colliders.remove(c);
+    }
+    _bodyColliders.remove(rb);
+
+    // 2. Remove attached joints from our tracking
+    final attachedJoints = getBodyJoints(rb);
+    for (final j in attachedJoints) {
+      _joints.remove(j);
+      // Also remove from the OTHER body's joint list
+      final other = (j.body1 == rb) ? j.body2 : j.body1;
+      _bodyJoints[other]?.remove(j);
+    }
+    _bodyJoints.remove(rb);
+
+    // 3. Remove from native world
+    bindings.removeRigidBody(_worldHandle, rb.handle);
+
+    // 4. Remove from our list
+    _bodies.remove(rb);
   }
 
   void removeCollider(Collider c) {
-    if (_worldHandle != 0) {
-      bindings.removeCollider(_worldHandle, c.handle);
-      _colliders.remove(c);
-      _bodyColliders[c.body]?.remove(c);
-    }
+    _checkCollider(c);
+    bindings.removeCollider(_worldHandle, c.handle);
+    _colliders.remove(c);
+    _bodyColliders[c.body]?.remove(c);
   }
 
   void removeJoint(Joint j) {
-    if (_worldHandle != 0) {
-      bindings.removeJoint(_worldHandle, j.handle);
-      _joints.remove(j);
-      _bodyJoints[j.body1]?.remove(j);
-      _bodyJoints[j.body2]?.remove(j);
+    _checkJoint(j);
+    bindings.removeJoint(_worldHandle, j.handle);
+    _joints.remove(j);
+    _bodyJoints[j.body1]?.remove(j);
+    _bodyJoints[j.body2]?.remove(j);
+  }
+
+  void removeSoftBody(SoftBody softBody) {
+    if (!identical(softBody.world, this)) {
+      throw StateError('SoftBody belongs to a different RapierWorld.');
     }
+    checkAliveEpoch(softBody.epoch);
+    bindings.softBodyRemove(_worldHandle, softBody.handle);
+    _softBodies.remove(softBody);
   }
 
   //--------------------------
@@ -710,6 +841,8 @@ class RapierWorld {
   /// The returned controller must be [KinematicCharacterController.dispose]d
   /// when no longer needed.
   KinematicCharacterController createCharacterController(RigidBody body, Collider collider, {double offset = 0.01}) {
+    _checkBody(body);
+    _checkCollider(collider);
     return KinematicCharacterController.create(this, body, collider, offset: offset);
   }
 
@@ -734,6 +867,13 @@ class RapierWorld {
     return null;
   }
 
+  void _checkFilter(QueryFilter filter) {
+    final collider = filter.excludeCollider;
+    if (collider != null) _checkCollider(collider);
+    final body = filter.excludeRigidBody;
+    if (body != null) _checkBody(body);
+  }
+
   /// Casts a ray defined by [origin] and [dir] up to [maxToi].
   RayIntersection? castRay(
     Vector3 origin,
@@ -742,6 +882,8 @@ class RapierWorld {
     bool solid = true,
     QueryFilter filter = QueryFilter.none,
   }) {
+    checkAlive();
+    _checkFilter(filter);
     final raw = bindings.castRay(
       _worldHandle,
       origin.x,
@@ -776,6 +918,8 @@ class RapierWorld {
     bool solid = true,
     QueryFilter filter = QueryFilter.none,
   }) {
+    checkAlive();
+    _checkFilter(filter);
     final raw = bindings.castRayAndGetNormal(
       _worldHandle,
       origin.x,
@@ -812,6 +956,8 @@ class RapierWorld {
     bool stopAtPenetration = true,
     QueryFilter filter = QueryFilter.none,
   }) {
+    checkAlive();
+    _checkFilter(filter);
     final raw = bindings.castShape(
       _worldHandle,
       pos.x,
@@ -863,6 +1009,8 @@ class RapierWorld {
 
   /// Finds all colliders containing point [pt].
   List<Collider> intersectionsWithPoint(Vector3 pt, {QueryFilter filter = QueryFilter.none}) {
+    checkAlive();
+    _checkFilter(filter);
     final handles = bindings.intersectionsWithPoint(
       _worldHandle,
       pt.x,
@@ -886,6 +1034,8 @@ class RapierWorld {
     ColliderDesc shapeDesc, {
     QueryFilter filter = QueryFilter.none,
   }) {
+    checkAlive();
+    _checkFilter(filter);
     final handle = bindings.intersectionWithShape(
       _worldHandle,
       pos.x,
@@ -911,6 +1061,7 @@ class RapierWorld {
     int ny = 4,
     int nz = 4,
   }) {
+    checkAlive();
     final handle = bindings.softBodyCreateCuboid(
       worldHandle,
       center.x,
@@ -923,7 +1074,9 @@ class RapierWorld {
       ny,
       nz,
     );
-    return SoftBody(handle, this);
+    final softBody = SoftBody(handle, this);
+    _softBodies.add(softBody);
+    return softBody;
   }
 
   /// Creates a spherical soft body centered at [center] with [radius] and [subdivisions].
@@ -932,6 +1085,7 @@ class RapierWorld {
     double radius, {
     int subdivisions = 2,
   }) {
+    checkAlive();
     final handle = bindings.softBodyCreateSphere(
       worldHandle,
       center.x,
@@ -940,7 +1094,9 @@ class RapierWorld {
       radius,
       subdivisions,
     );
-    return SoftBody(handle, this);
+    final softBody = SoftBody(handle, this);
+    _softBodies.add(softBody);
+    return softBody;
   }
 
   /// Creates a cloth soft body starting at [origin] with edge vectors [du], [dv] and grid counts ([nu], [nv]).
@@ -951,6 +1107,7 @@ class RapierWorld {
     int nu = 10,
     int nv = 10,
   }) {
+    checkAlive();
     final handle = bindings.softBodyCreateCloth(
       worldHandle,
       origin.x,
@@ -965,6 +1122,8 @@ class RapierWorld {
       nu,
       nv,
     );
-    return SoftBody(handle, this);
+    final softBody = SoftBody(handle, this);
+    _softBodies.add(softBody);
+    return softBody;
   }
 }

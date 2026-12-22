@@ -53,8 +53,17 @@ class KinematicCharacterController {
   final RapierWorld _world;
   final RigidBody _body;
   final Collider _collider;
+  final int _epoch;
 
-  KinematicCharacterController._(this._ctrlHandle, this._world, this._body, this._collider);
+  KinematicCharacterController._(this._ctrlHandle, this._world, this._body, this._collider)
+      : _epoch = _world.epoch;
+
+  void _checkAlive() {
+    if (_ctrlHandle == 0) {
+      throw StateError('KinematicCharacterController has been disposed.');
+    }
+    _world.checkAliveEpoch(_epoch);
+  }
 
   /// Creates a new character controller.
   ///
@@ -66,8 +75,16 @@ class KinematicCharacterController {
     Collider collider, {
     double offset = 0.01,
   }) {
+    world.checkAlive();
+    if (!identical(body.world, world) || !identical(collider.body.world, world)) {
+      throw StateError('Character controller body/collider belong to a different RapierWorld.');
+    }
+    world.checkAliveEpoch(body.epoch);
+    world.checkAliveEpoch(collider.epoch);
     final handle = RapierWorld.bindings.createCharacterController(offset);
-    return KinematicCharacterController._(handle, world, body, collider);
+    final controller = KinematicCharacterController._(handle, world, body, collider);
+    world.registerCharacterController(controller);
+    return controller;
   }
 
   // ==========================================
@@ -77,6 +94,7 @@ class KinematicCharacterController {
   /// The world-space "up" direction used by the controller.
   /// Defaults to (0, 1, 0).
   set upAxis(Vector3 up) {
+    _checkAlive();
     RapierWorld.bindings.setCharacterControllerUp(_ctrlHandle, up.x, up.y, up.z);
   }
 
@@ -84,6 +102,7 @@ class KinematicCharacterController {
   /// Steeper slopes will cause the character to slide.
   /// Default: π/4 (45°).
   set maxSlopeAngle(double radians) {
+    _checkAlive();
     RapierWorld.bindings.setCharacterControllerMaxSlope(_ctrlHandle, radians);
   }
 
@@ -91,6 +110,7 @@ class KinematicCharacterController {
   /// suppressed (the character can stand on very shallow slopes without
   /// sliding). Default: π/20 (9°).
   set minSlopeAngle(double radians) {
+    _checkAlive();
     RapierWorld.bindings.setCharacterControllerMinSlope(_ctrlHandle, radians);
   }
 
@@ -98,6 +118,7 @@ class KinematicCharacterController {
   /// this distance when falling small amounts (e.g. going down stairs).
   /// Set to null to disable.
   set snapToGround(double? distance) {
+    _checkAlive();
     if (distance != null && distance > 0) {
       RapierWorld.bindings.setCharacterControllerSnapToGround(_ctrlHandle, distance, true);
     } else {
@@ -112,6 +133,7 @@ class KinematicCharacterController {
   /// [minWidth] — minimum step width required for climbing.
   /// [includeDynamicBodies] — whether dynamic (non-static) bodies count as steps.
   void setAutoStep({double maxHeight = 0.0, double minWidth = 0.1, bool includeDynamicBodies = false}) {
+    _checkAlive();
     RapierWorld.bindings.setCharacterControllerAutoStep(_ctrlHandle, maxHeight, minWidth, includeDynamicBodies);
   }
 
@@ -128,6 +150,7 @@ class KinematicCharacterController {
   /// Returns a [CharacterMovementResult] with the effective movement and
   /// contact flags.
   CharacterMovementResult move(Vector3 desiredMovement, double dt) {
+    _checkAlive();
     final corrected = RapierWorld.bindings.moveCharacter(
       _world.worldHandle,
       _ctrlHandle,
@@ -160,6 +183,7 @@ class KinematicCharacterController {
     final handle = _ctrlHandle;
     if (handle != 0) {
       _ctrlHandle = 0;
+      _world.unregisterCharacterController(this);
       RapierWorld.bindings.destroyCharacterController(handle);
     }
   }
