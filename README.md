@@ -69,6 +69,37 @@ This script will:
 - Compile `.dll` files for Windows (when run on Windows host) and place them in the `prebuilt/` directory.
 - Compile `.wasm` for the Web and place it in the example project.
 
+#### 3. Web Setup (required for Web)
+
+The Web build runs the same Rust core compiled to WebAssembly. The two
+runtime files are **not** loaded automatically — you must add them to your
+app once, otherwise the first `world.init()` fails in the browser with
+`ReferenceError: rapier_init is not defined`.
+
+1. Copy `rapier.js` and `rapier_ffi.wasm` from this package's `web/`
+   directory into your app's `web/` directory (next to `index.html`).
+   You can find the package files in your pub cache
+   (`~/.pub-cache/hosted/pub.dev/rapier_physics-<version>/web/`) or in the
+   [GitHub repository](https://github.com/macbearchen/rapier_physics/tree/main/web).
+
+2. Load `rapier.js` from your app's `web/index.html`, before
+   `flutter_bootstrap.js`:
+
+   ```html
+   <script type="module" src="rapier.js"></script>
+   <script src="flutter_bootstrap.js" async></script>
+   ```
+
+   `rapier.js` fetches `rapier_ffi.wasm` relative to the page, so keep
+   both files in the same directory as `index.html`. If you deploy under
+   a sub-path, make sure your `<base href>` still resolves both files.
+
+3. When you upgrade `rapier_physics`, re-copy both files so the JS glue
+   and the WASM binary stay in sync with the Dart bindings.
+
+No extra setup is needed on Android, iOS, macOS, or Windows — the native
+libraries are bundled with the plugin.
+
 ### Basic Usage
 
 Initialize the `RapierWorld` and start simulating:
