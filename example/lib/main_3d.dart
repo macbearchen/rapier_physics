@@ -123,7 +123,7 @@ class PanelWidget extends StatefulWidget {
   const PanelWidget({super.key});
 
   @override
-  _PanelWidgetState createState() => _PanelWidgetState();
+  State<PanelWidget> createState() => _PanelWidgetState();
 }
 
 class _PanelWidgetState extends State<PanelWidget> {
