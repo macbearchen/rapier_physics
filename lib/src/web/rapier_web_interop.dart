@@ -278,6 +278,9 @@ external void rapier_rigid_body_wake(JSNumber world, JSNumber body);
 external void rapier_rigid_body_set_ccd(JSNumber world, JSNumber body, JSBoolean enabled);
 
 @JS()
+external void rapier_rigid_body_set_can_sleep(JSNumber world, JSNumber body, JSBoolean canSleep);
+
+@JS()
 external void rapier_collider_set_friction(JSNumber world, JSNumber handle, JSNumber friction);
 
 @JS()

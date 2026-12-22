@@ -18,7 +18,10 @@ pub extern "C" fn rapier_collider_create(world: *mut RapierWorld, body_handle: u
         4 => ColliderBuilder::capsule_x(desc.half_height, desc.radius),
         5 => ColliderBuilder::capsule_y(desc.half_height, desc.radius),
         6 => ColliderBuilder::capsule_z(desc.half_height, desc.radius),
-        _ => ColliderBuilder::cuboid(desc.hx, desc.hy, desc.hz),
+        // Unknown shape type (incl. heightfield/convex, which have their
+        // own creation entry points): invalid-handle sentinel instead of
+        // silently creating a cuboid. Dart validates before this.
+        _ => return u32::MAX,
     };
 
     builder = builder

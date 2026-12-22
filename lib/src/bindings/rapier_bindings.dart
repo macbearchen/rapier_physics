@@ -37,6 +37,7 @@ abstract class RapierBindings {
   void setBodyLinearDamping(int world, int handle, double damping);
   void setBodyAngularDamping(int world, int handle, double damping);
   void setBodyCCD(int world, int body, bool enabled);
+  void setBodyCanSleep(int world, int body, bool canSleep);
   void wakeBody(int world, int body);
 
   void addForce(int world, int handle, double x, double y, double z);

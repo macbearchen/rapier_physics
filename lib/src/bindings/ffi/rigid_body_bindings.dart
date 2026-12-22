@@ -35,6 +35,7 @@ mixin RigidBodyBindings on FfiBindingsBase {
   late _SetRotationDart _setRotationNative;
   late _WakeBodyDart _wakeBodyNative;
   late _SetCCDDart _setCCDNative;
+  late _SetCCDDart _setCanSleepNative;
   late _SetBodyDampingDart _setBodyLinearDampingNative;
   late _SetBodyDampingDart _setBodyAngularDampingNative;
   late _BodyForceDart _addForceNative;
@@ -55,6 +56,7 @@ mixin RigidBodyBindings on FfiBindingsBase {
     _setRotationNative = dylib.lookupFunction<_SetRotationC, _SetRotationDart>('rapier_rigid_body_set_rotation');
     _wakeBodyNative = dylib.lookupFunction<_WakeBodyC, _WakeBodyDart>('rapier_rigid_body_wake');
     _setCCDNative = dylib.lookupFunction<_SetCCDC, _SetCCDDart>('rapier_rigid_body_set_ccd');
+    _setCanSleepNative = dylib.lookupFunction<_SetCCDC, _SetCCDDart>('rapier_rigid_body_set_can_sleep');
     _setBodyLinearDampingNative =
         dylib.lookupFunction<_SetBodyDampingC, _SetBodyDampingDart>('rapier_rigid_body_set_linear_damping');
     _setBodyAngularDampingNative =
@@ -101,6 +103,9 @@ mixin RigidBodyBindings on FfiBindingsBase {
     if (desc.ccdEnabled) {
       setBodyCCD(world, handle, true);
     }
+    if (!desc.canSleep) {
+      setBodyCanSleep(world, handle, false);
+    }
 
     return handle;
   }
@@ -132,6 +137,9 @@ mixin RigidBodyBindings on FfiBindingsBase {
       _setBodyAngularDampingNative(Pointer<Void>.fromAddress(world), handle, damping);
 
   void setBodyCCD(int world, int body, bool enabled) => _setCCDNative(Pointer<Void>.fromAddress(world), body, enabled);
+
+  void setBodyCanSleep(int world, int body, bool canSleep) =>
+      _setCanSleepNative(Pointer<Void>.fromAddress(world), body, canSleep);
 
   void wakeBody(int world, int body) => _wakeBodyNative(Pointer<Void>.fromAddress(world), body);
 
