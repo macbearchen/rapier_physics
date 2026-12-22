@@ -13,8 +13,12 @@ fn make_rotation(x: f32, y: f32, z: f32, w: f32) -> UnitQuaternion<f32> {
     }
 }
 
-fn build_shape(desc: &ColliderDesc) -> SharedShape {
-    match desc.shape_type {
+/// Shapes a query can sweep/test: the primitive shapes only.
+/// Heightfield/convex descs have no query representation here and return
+/// `None` (callers report no-hit) instead of silently querying with a
+/// cuboid. Dart throws ArgumentError for those descs before this.
+fn build_shape(desc: &ColliderDesc) -> Option<SharedShape> {
+    Some(match desc.shape_type {
         0 => SharedShape::cuboid(desc.hx, desc.hy, desc.hz),
         1 => SharedShape::ball(desc.radius),
         2 => SharedShape::cylinder(desc.half_height, desc.radius),
@@ -22,8 +26,8 @@ fn build_shape(desc: &ColliderDesc) -> SharedShape {
         4 => SharedShape::capsule_x(desc.half_height, desc.radius),
         5 => SharedShape::capsule_y(desc.half_height, desc.radius),
         6 => SharedShape::capsule_z(desc.half_height, desc.radius),
-        _ => SharedShape::cuboid(desc.hx, desc.hy, desc.hz),
-    }
+        _ => return None,
+    })
 }
 
 fn get_parent_body_handle(world: &RapierWorld, collider_handle: ColliderHandle) -> u32 {
@@ -219,7 +223,20 @@ pub extern "C" fn rapier_world_cast_shape(
     let world = unsafe { &mut *world };
     let query_pipeline = build_query_pipeline(world, exclude_collider, exclude_rigid_body);
     let desc = unsafe { &*shape_desc };
-    let shape = build_shape(desc);
+    let Some(shape) = build_shape(desc) else {
+        return ShapeCastHitC {
+            collider_handle: u32::MAX,
+            rigid_body_handle: u32::MAX,
+            toi: 0.0,
+            point_x: 0.0,
+            point_y: 0.0,
+            point_z: 0.0,
+            normal_x: 0.0,
+            normal_y: 0.0,
+            normal_z: 0.0,
+            hit: false,
+        };
+    };
 
     let pose = Isometry::from_parts(
         Translation::new(px, py, pz),
@@ -371,7 +388,9 @@ pub extern "C" fn rapier_world_intersection_with_shape(
     let world = unsafe { &mut *world };
     let query_pipeline = build_query_pipeline(world, exclude_collider, exclude_rigid_body);
     let desc = unsafe { &*shape_desc };
-    let shape = build_shape(desc);
+    let Some(shape) = build_shape(desc) else {
+        return u32::MAX;
+    };
 
     let pose = Isometry::from_parts(
         Translation::new(px, py, pz),
@@ -481,6 +500,63 @@ mod tests {
         println!("Sphere final z: {}", pos.z);
         // Sphere has radius 0.8, ground top is 0.0 -> resting z should be around 0.8
         assert!(pos.z >= 0.7 && pos.z <= 0.9, "Sphere should rest on ground, but got z = {}", pos.z);
+
+        rapier_world_destroy(world);
+    }
+
+    #[test]
+    fn test_unknown_shape_and_body_type_return_invalid_handle() {
+        let world = rapier_world_create();
+
+        // Unknown body type must not silently become a dynamic body.
+        assert_eq!(rapier_rigid_body_create(world, 0.0, 0.0, 0.0, 99), u32::MAX);
+
+        let body = rapier_rigid_body_create(world, 0.0, 0.0, 0.0, 0);
+        assert_ne!(body, u32::MAX);
+
+        // Unknown shape type (and heightfield/convex, which have their own
+        // entry points) must not silently become a cuboid.
+        for shape_type in [7, 8, 9, 99] {
+            let desc = ColliderDesc {
+                shape_type,
+                hx: 1.0, hy: 1.0, hz: 1.0,
+                radius: 0.0, half_height: 0.0,
+                friction: 0.5, restitution: 0.0, density: 1.0,
+                local_position_x: 0.0, local_position_y: 0.0, local_position_z: 0.0,
+                local_rotation_x: 0.0, local_rotation_y: 0.0, local_rotation_z: 0.0, local_rotation_w: 1.0,
+                is_sensor: false,
+            };
+            assert_eq!(rapier_collider_create(world, body, &desc), u32::MAX);
+            assert!(build_shape(&desc).is_none());
+        }
+
+        rapier_world_destroy(world);
+    }
+
+    #[test]
+    fn test_set_can_sleep_toggles_activation_thresholds() {
+        let world = rapier_world_create();
+        let body = rapier_rigid_body_create(world, 0.0, 0.0, 0.0, 0);
+
+        rapier_rigid_body_set_can_sleep(world, body, false);
+        let w = unsafe { &*world };
+        let handle = w.body_handles.resolve(body).unwrap();
+        let activation = w.bodies.get(handle).unwrap().activation();
+        assert_eq!(activation.normalized_linear_threshold, -1.0);
+        assert_eq!(activation.angular_threshold, -1.0);
+        assert!(!activation.sleeping);
+
+        rapier_rigid_body_set_can_sleep(world, body, true);
+        let w = unsafe { &*world };
+        let activation = w.bodies.get(handle).unwrap().activation();
+        assert_eq!(
+            activation.normalized_linear_threshold,
+            RigidBodyActivation::default_normalized_linear_threshold()
+        );
+        assert_eq!(
+            activation.angular_threshold,
+            RigidBodyActivation::default_angular_threshold()
+        );
 
         rapier_world_destroy(world);
     }

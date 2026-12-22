@@ -80,6 +80,7 @@ window.rapier_rigid_body_wake = (world, body) =>
     rapier_exports.rapier_rigid_body_wake(world, body);
 
 window.rapier_rigid_body_set_ccd = (world, body, enabled) => rapier_exports.rapier_rigid_body_set_ccd(world, body, enabled);
+window.rapier_rigid_body_set_can_sleep = (world, body, canSleep) => rapier_exports.rapier_rigid_body_set_can_sleep(world, body, canSleep);
 window.rapier_rigid_body_set_linear_damping = (world, handle, damping) => rapier_exports.rapier_rigid_body_set_linear_damping(world, handle, damping);
 window.rapier_rigid_body_set_angular_damping = (world, handle, damping) => rapier_exports.rapier_rigid_body_set_angular_damping(world, handle, damping);
 

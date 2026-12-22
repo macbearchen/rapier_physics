@@ -222,6 +222,8 @@ void rapier_rigid_body_set_rotation(dynamic world, dynamic body, dynamic x, dyna
 
 void rapier_rigid_body_wake(dynamic world, dynamic body) => throw UnsupportedError('Web only');
 void rapier_rigid_body_set_ccd(dynamic world, dynamic body, dynamic enabled) => throw UnsupportedError('Web only');
+void rapier_rigid_body_set_can_sleep(dynamic world, dynamic body, dynamic canSleep) =>
+    throw UnsupportedError('Web only');
 
 void rapier_collider_set_friction(dynamic world, dynamic handle, dynamic friction) =>
     throw UnsupportedError('Web only');
