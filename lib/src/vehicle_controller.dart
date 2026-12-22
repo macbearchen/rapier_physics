@@ -118,15 +118,31 @@ class VehicleController {
   /// The chassis rigid body associated with this vehicle.
   RigidBody get chassis => _chassis;
 
-  VehicleController._(this._handle, this._world, this._chassis);
+  final int _epoch;
+
+  VehicleController._(this._handle, this._world, this._chassis) : _epoch = _world.epoch;
+
+  void _checkAlive() {
+    if (_handle == 0) {
+      throw StateError('VehicleController has been disposed.');
+    }
+    _world.checkAliveEpoch(_epoch);
+  }
 
   /// Creates a vehicle controller for [chassis].
   ///
   /// [upAxis]      – 0=X, 1=Y, 2=Z (default 1, i.e. +Y is up).
   /// [forwardAxis] – 0=X, 1=Y, 2=Z (default 2, i.e. +Z is forward).
   factory VehicleController.create(RapierWorld world, RigidBody chassis, {int upAxis = 1, int forwardAxis = 2}) {
+    world.checkAlive();
+    if (!identical(chassis.world, world)) {
+      throw StateError('Vehicle chassis belongs to a different RapierWorld.');
+    }
+    world.checkAliveEpoch(chassis.epoch);
     final handle = RapierWorld.bindings.createVehicle(chassis.handle, upAxis, forwardAxis);
-    return VehicleController._(handle, world, chassis);
+    final controller = VehicleController._(handle, world, chassis);
+    world.registerVehicleController(controller);
+    return controller;
   }
 
   // ============================================================
@@ -149,6 +165,7 @@ class VehicleController {
     double radius = 0.35,
     WheelTuning tuning = const WheelTuning(),
   }) {
+    _checkAlive();
     final dir = direction ?? Vector3(0, -1, 0);
     final ax = axle ?? Vector3(-1, 0, 0);
     return RapierWorld.bindings.addVehicleWheel(
@@ -174,19 +191,26 @@ class VehicleController {
   }
 
   /// Number of wheels attached to this vehicle.
-  int get wheelCount => RapierWorld.bindings.vehicleWheelCount(_handle);
+  int get wheelCount {
+    _checkAlive();
+    return RapierWorld.bindings.vehicleWheelCount(_handle);
+  }
 
   // ============================================================
   // Per-wheel inputs  (set before calling update() each frame)
   // ============================================================
 
   /// Sets the steering angle (radians) on [wheelIndex].
-  void setSteering(int wheelIndex, double radians) =>
+  void setSteering(int wheelIndex, double radians) {
+      _checkAlive();
       RapierWorld.bindings.setVehicleSteering(_handle, wheelIndex, radians);
+  }
 
   /// Sets the engine force (N) on [wheelIndex]. Positive = forwards.
-  void setEngineForce(int wheelIndex, double force) =>
+  void setEngineForce(int wheelIndex, double force) {
+      _checkAlive();
       RapierWorld.bindings.setVehicleEngineForce(_handle, wheelIndex, force);
+  }
 
   /// Sets the brake force (N) on [wheelIndex].
   void setBrake(int wheelIndex, double brake) => RapierWorld.bindings.setVehicleBrake(_handle, wheelIndex, brake);
@@ -201,6 +225,7 @@ class VehicleController {
   ///
   /// If [dt] is omitted, [RapierWorld.timestep] is used automatically.
   void update([double? dt]) {
+    _checkAlive();
     final timestep = dt ?? _world.timestep;
     RapierWorld.bindings.updateVehicle(_world.worldHandle, _handle, timestep);
   }
@@ -210,25 +235,37 @@ class VehicleController {
   // ============================================================
 
   /// Forward speed of the chassis (m/s) after the last [update].
-  double get currentSpeed => RapierWorld.bindings.vehicleCurrentSpeed(_handle);
+  double get currentSpeed {
+    _checkAlive();
+    return RapierWorld.bindings.vehicleCurrentSpeed(_handle);
+  }
 
   /// Full physics state of wheel [wheelIndex] after the last [update].
-  WheelState wheelState(int wheelIndex) => WheelState(
-    rotation: RapierWorld.bindings.vehicleWheelRotation(_handle, wheelIndex),
-    steering: RapierWorld.bindings.vehicleWheelSteering(_handle, wheelIndex),
-    suspensionLength: RapierWorld.bindings.vehicleWheelSuspensionLength(_handle, wheelIndex),
-    isInContact: RapierWorld.bindings.vehicleWheelIsInContact(_handle, wheelIndex),
-    center: RapierWorld.bindings.vehicleWheelCenter(_handle, wheelIndex),
-    contactPoint: RapierWorld.bindings.vehicleWheelContactPoint(_handle, wheelIndex),
-    contactNormal: RapierWorld.bindings.vehicleWheelContactNormal(_handle, wheelIndex),
-    groundColliderHandle: RapierWorld.bindings.vehicleWheelGroundObject(_handle, wheelIndex),
-  );
+  WheelState wheelState(int wheelIndex) {
+    _checkAlive();
+    return WheelState(
+      rotation: RapierWorld.bindings.vehicleWheelRotation(_handle, wheelIndex),
+      steering: RapierWorld.bindings.vehicleWheelSteering(_handle, wheelIndex),
+      suspensionLength: RapierWorld.bindings.vehicleWheelSuspensionLength(_handle, wheelIndex),
+      isInContact: RapierWorld.bindings.vehicleWheelIsInContact(_handle, wheelIndex),
+      center: RapierWorld.bindings.vehicleWheelCenter(_handle, wheelIndex),
+      contactPoint: RapierWorld.bindings.vehicleWheelContactPoint(_handle, wheelIndex),
+      contactNormal: RapierWorld.bindings.vehicleWheelContactNormal(_handle, wheelIndex),
+      groundColliderHandle: RapierWorld.bindings.vehicleWheelGroundObject(_handle, wheelIndex),
+    );
+  }
 
   /// World-space centre of wheel [wheelIndex].
-  Vector3 wheelCenter(int wheelIndex) => RapierWorld.bindings.vehicleWheelCenter(_handle, wheelIndex);
+  Vector3 wheelCenter(int wheelIndex) {
+    _checkAlive();
+    return RapierWorld.bindings.vehicleWheelCenter(_handle, wheelIndex);
+  }
 
   /// Whether wheel [wheelIndex] is touching the ground.
-  bool wheelIsInContact(int wheelIndex) => RapierWorld.bindings.vehicleWheelIsInContact(_handle, wheelIndex);
+  bool wheelIsInContact(int wheelIndex) {
+    _checkAlive();
+    return RapierWorld.bindings.vehicleWheelIsInContact(_handle, wheelIndex);
+  }
 
   // ============================================================
   // Lifecycle
@@ -239,6 +276,7 @@ class VehicleController {
     final h = _handle;
     if (h != 0) {
       _handle = 0;
+      _world.unregisterVehicleController(this);
       RapierWorld.bindings.destroyVehicle(h);
     }
   }
