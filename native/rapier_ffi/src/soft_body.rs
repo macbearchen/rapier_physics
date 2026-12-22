@@ -7,7 +7,7 @@ fn insert_soft_body(world: &mut RapierWorld, builder: SoftBodyBuilder) -> u32 {
         &mut world.bodies,
         &mut world.colliders,
     );
-    handle.into_raw_parts().0
+    world.soft_body_handles.register(handle, handle.into_raw_parts())
 }
 
 #[no_mangle]
@@ -81,7 +81,19 @@ pub extern "C" fn rapier_soft_body_create_cloth(
 #[no_mangle]
 pub extern "C" fn rapier_soft_body_remove(world: *mut RapierWorld, handle: u32) {
     let world = unsafe { &mut *world };
-    let handle = SoftBodyHandle::from_raw_parts(handle, 0);
+    let Some(handle) = world.soft_body_handles.unregister(handle) else {
+        return;
+    };
+    // The soft body's colliders hang off its hidden root body and are
+    // removed with it; unregister any external ids they might hold.
+    if let Some(root) = world.soft_bodies.get(handle).map(|sb| sb.root_body()) {
+        if let Some(root_body) = world.bodies.get(root) {
+            let attached: Vec<ColliderHandle> = root_body.colliders().to_vec();
+            for collider in attached {
+                world.collider_handles.unregister_raw(collider.into_raw_parts());
+            }
+        }
+    }
     world.soft_bodies.remove(
         handle,
         &mut world.islands,
@@ -95,7 +107,9 @@ pub extern "C" fn rapier_soft_body_remove(world: *mut RapierWorld, handle: u32) 
 #[no_mangle]
 pub extern "C" fn rapier_soft_body_num_particles(world: *mut RapierWorld, handle: u32) -> u32 {
     let world = unsafe { &*world };
-    let handle = SoftBodyHandle::from_raw_parts(handle, 0);
+    let Some(handle) = world.soft_body_handles.resolve(handle) else {
+        return 0;
+    };
     world
         .soft_bodies
         .get(handle)
@@ -111,7 +125,9 @@ pub extern "C" fn rapier_soft_body_get_particle_positions(
     max_particles: u32,
 ) -> u32 {
     let world = unsafe { &*world };
-    let handle = SoftBodyHandle::from_raw_parts(handle, 0);
+    let Some(handle) = world.soft_body_handles.resolve(handle) else {
+        return 0;
+    };
     let Some(sb) = world.soft_bodies.get(handle) else {
         return 0;
     };
@@ -135,7 +151,9 @@ pub extern "C" fn rapier_soft_body_set_particle_position(
     z: f32,
 ) {
     let world = unsafe { &mut *world };
-    let handle = SoftBodyHandle::from_raw_parts(handle, 0);
+    let Some(handle) = world.soft_body_handles.resolve(handle) else {
+        return;
+    };
     if let Some(sb) = world.soft_bodies.get_mut(handle) {
         if (index as usize) < sb.num_particles() {
             sb.set_particle_position(index as usize, Vector::new(x, y, z));
@@ -153,7 +171,9 @@ pub extern "C" fn rapier_soft_body_set_particle_velocity(
     vz: f32,
 ) {
     let world = unsafe { &mut *world };
-    let handle = SoftBodyHandle::from_raw_parts(handle, 0);
+    let Some(handle) = world.soft_body_handles.resolve(handle) else {
+        return;
+    };
     if let Some(sb) = world.soft_bodies.get_mut(handle) {
         if (index as usize) < sb.num_particles() {
             sb.set_particle_velocity(index as usize, Vector::new(vx, vy, vz));
@@ -171,7 +191,9 @@ pub extern "C" fn rapier_soft_body_set_particle_kinematic_target(
     z: f32,
 ) {
     let world = unsafe { &mut *world };
-    let handle = SoftBodyHandle::from_raw_parts(handle, 0);
+    let Some(handle) = world.soft_body_handles.resolve(handle) else {
+        return;
+    };
     if let Some(sb) = world.soft_bodies.get_mut(handle) {
         if (index as usize) < sb.num_particles() {
             sb.set_particle_kinematic_target(index as usize, Vector::new(x, y, z));
@@ -185,7 +207,9 @@ pub extern "C" fn rapier_soft_body_num_boundary_triangles(
     handle: u32,
 ) -> u32 {
     let world = unsafe { &*world };
-    let handle = SoftBodyHandle::from_raw_parts(handle, 0);
+    let Some(handle) = world.soft_body_handles.resolve(handle) else {
+        return 0;
+    };
     world
         .soft_bodies
         .get(handle)
@@ -201,7 +225,9 @@ pub extern "C" fn rapier_soft_body_get_boundary_triangles(
     max_triangles: u32,
 ) -> u32 {
     let world = unsafe { &*world };
-    let handle = SoftBodyHandle::from_raw_parts(handle, 0);
+    let Some(handle) = world.soft_body_handles.resolve(handle) else {
+        return 0;
+    };
     let Some(sb) = world.soft_bodies.get(handle) else {
         return 0;
     };

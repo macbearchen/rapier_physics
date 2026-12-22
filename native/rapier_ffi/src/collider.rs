@@ -5,7 +5,9 @@ use rapier3d::prelude::*;
 #[no_mangle]
 pub extern "C" fn rapier_collider_create(world: *mut RapierWorld, body_handle: u32, desc: *const ColliderDesc) -> u32 {
     let world = unsafe { &mut *world };
-    let body_handle = RigidBodyHandle::from_raw_parts(body_handle, 0);
+    let Some(body_handle) = world.body_handles.resolve(body_handle) else {
+        return u32::MAX;
+    };
     let desc = unsafe { &*desc };
 
     let mut builder = match desc.shape_type {
@@ -44,7 +46,7 @@ pub extern "C" fn rapier_collider_create(world: *mut RapierWorld, body_handle: u
         .colliders
         .insert_with_parent(collider, body_handle, &mut world.bodies);
 
-    handle.into_raw_parts().0
+    world.collider_handles.register(handle, handle.into_raw_parts())
 }
 
 #[no_mangle]
@@ -59,7 +61,9 @@ pub extern "C" fn rapier_collider_create_heightfield(
     sz: f32,
 ) -> u32 {
     let world = unsafe { &mut *world };
-    let body_handle = RigidBodyHandle::from_raw_parts(body_handle, 0);
+    let Some(body_handle) = world.body_handles.resolve(body_handle) else {
+        return u32::MAX;
+    };
 
     let heights_slice = unsafe { std::slice::from_raw_parts(heights, nrows * ncols) };
     let heights_vec = heights_slice.to_vec();
@@ -73,7 +77,7 @@ pub extern "C" fn rapier_collider_create_heightfield(
         .colliders
         .insert_with_parent(collider, body_handle, &mut world.bodies);
 
-    handle.into_raw_parts().0
+    world.collider_handles.register(handle, handle.into_raw_parts())
 }
 
 #[no_mangle]
@@ -85,7 +89,9 @@ pub extern "C" fn rapier_collider_create_convex_hull(
     desc: *const ColliderDesc,
 ) -> u32 {
     let world = unsafe { &mut *world };
-    let body_handle = RigidBodyHandle::from_raw_parts(body_handle, 0);
+    let Some(body_handle) = world.body_handles.resolve(body_handle) else {
+        return u32::MAX;
+    };
 
     let pts_slice = unsafe { std::slice::from_raw_parts(points, num_points * 3) };
     let mut pts = Vec::with_capacity(num_points);
@@ -122,7 +128,7 @@ pub extern "C" fn rapier_collider_create_convex_hull(
         let handle = world
             .colliders
             .insert_with_parent(collider, body_handle, &mut world.bodies);
-        handle.into_raw_parts().0
+        world.collider_handles.register(handle, handle.into_raw_parts())
     } else {
         u32::MAX
     }
@@ -139,7 +145,9 @@ pub extern "C" fn rapier_collider_create_convex_mesh(
     desc: *const ColliderDesc,
 ) -> u32 {
     let world = unsafe { &mut *world };
-    let body_handle = RigidBodyHandle::from_raw_parts(body_handle, 0);
+    let Some(body_handle) = world.body_handles.resolve(body_handle) else {
+        return u32::MAX;
+    };
 
     let pts_slice = unsafe { std::slice::from_raw_parts(points, num_points * 3) };
     let mut pts = Vec::with_capacity(num_points);
@@ -187,7 +195,7 @@ pub extern "C" fn rapier_collider_create_convex_mesh(
         let handle = world
             .colliders
             .insert_with_parent(collider, body_handle, &mut world.bodies);
-        handle.into_raw_parts().0
+        world.collider_handles.register(handle, handle.into_raw_parts())
     } else {
         u32::MAX
     }
@@ -196,7 +204,9 @@ pub extern "C" fn rapier_collider_create_convex_mesh(
 #[no_mangle]
 pub extern "C" fn rapier_collider_remove(world: *mut RapierWorld, handle: u32) {
     let world = unsafe { &mut *world };
-    let handle = ColliderHandle::from_raw_parts(handle, 0);
+    let Some(handle) = world.collider_handles.unregister(handle) else {
+        return;
+    };
     world
         .colliders
         .remove(handle, &mut world.islands, &mut world.bodies, &mut world.soft_bodies, true);
@@ -205,7 +215,9 @@ pub extern "C" fn rapier_collider_remove(world: *mut RapierWorld, handle: u32) {
 #[no_mangle]
 pub extern "C" fn rapier_collider_set_friction(world: *mut RapierWorld, handle: u32, friction: f32) {
     let world = unsafe { &mut *world };
-    let handle = ColliderHandle::from_raw_parts(handle, 0);
+    let Some(handle) = world.collider_handles.resolve(handle) else {
+        return;
+    };
     if let Some(collider) = world.colliders.get_mut(handle) {
         collider.set_friction(friction);
     }
@@ -214,7 +226,9 @@ pub extern "C" fn rapier_collider_set_friction(world: *mut RapierWorld, handle: 
 #[no_mangle]
 pub extern "C" fn rapier_collider_set_restitution(world: *mut RapierWorld, handle: u32, restitution: f32) {
     let world = unsafe { &mut *world };
-    let handle = ColliderHandle::from_raw_parts(handle, 0);
+    let Some(handle) = world.collider_handles.resolve(handle) else {
+        return;
+    };
     if let Some(collider) = world.colliders.get_mut(handle) {
         collider.set_restitution(restitution);
     }
@@ -223,7 +237,9 @@ pub extern "C" fn rapier_collider_set_restitution(world: *mut RapierWorld, handl
 #[no_mangle]
 pub extern "C" fn rapier_collider_set_density(world: *mut RapierWorld, handle: u32, density: f32) {
     let world = unsafe { &mut *world };
-    let handle = ColliderHandle::from_raw_parts(handle, 0);
+    let Some(handle) = world.collider_handles.resolve(handle) else {
+        return;
+    };
     if let Some(collider) = world.colliders.get_mut(handle) {
         collider.set_density(density);
     }
@@ -232,7 +248,9 @@ pub extern "C" fn rapier_collider_set_density(world: *mut RapierWorld, handle: u
 #[no_mangle]
 pub extern "C" fn rapier_collider_set_position(world: *mut RapierWorld, handle: u32, x: f32, y: f32, z: f32) {
     let world = unsafe { &mut *world };
-    let handle = ColliderHandle::from_raw_parts(handle, 0);
+    let Some(handle) = world.collider_handles.resolve(handle) else {
+        return;
+    };
     if let Some(collider) = world.colliders.get_mut(handle) {
         collider.set_translation(Vector::new(x, y, z));
     }
@@ -241,7 +259,9 @@ pub extern "C" fn rapier_collider_set_position(world: *mut RapierWorld, handle: 
 #[no_mangle]
 pub extern "C" fn rapier_collider_set_rotation(world: *mut RapierWorld, handle: u32, x: f32, y: f32, z: f32, w: f32) {
     let world = unsafe { &mut *world };
-    let handle = ColliderHandle::from_raw_parts(handle, 0);
+    let Some(handle) = world.collider_handles.resolve(handle) else {
+        return;
+    };
     if let Some(collider) = world.colliders.get_mut(handle) {
         collider.set_rotation(rapier3d::prelude::Rotation::from_xyzw(x, y, z, w));
     }
@@ -250,7 +270,9 @@ pub extern "C" fn rapier_collider_set_rotation(world: *mut RapierWorld, handle: 
 #[no_mangle]
 pub extern "C" fn rapier_collider_get_position(world: *mut RapierWorld, handle: u32) -> Vec3 {
     let world = unsafe { &mut *world };
-    let handle = ColliderHandle::from_raw_parts(handle, 0);
+    let Some(handle) = world.collider_handles.resolve(handle) else {
+        return Vec3 { x: 0.0, y: 0.0, z: 0.0 };
+    };
 
     if let Some(collider) = world.colliders.get(handle) {
         let pos = collider.translation();
@@ -267,7 +289,14 @@ pub extern "C" fn rapier_collider_get_position(world: *mut RapierWorld, handle: 
 #[no_mangle]
 pub extern "C" fn rapier_collider_get_rotation(world: *mut RapierWorld, handle: u32) -> Quat {
     let world = unsafe { &mut *world };
-    let handle = ColliderHandle::from_raw_parts(handle, 0);
+    let Some(handle) = world.collider_handles.resolve(handle) else {
+        return Quat {
+            x: 0.0,
+            y: 0.0,
+            z: 0.0,
+            w: 1.0,
+        };
+    };
 
     if let Some(collider) = world.colliders.get(handle) {
         let rot = collider.rotation();
@@ -290,20 +319,26 @@ pub extern "C" fn rapier_collider_get_rotation(world: *mut RapierWorld, handle: 
 #[no_mangle]
 pub extern "C" fn rapier_collider_get_friction(world: *mut RapierWorld, handle: u32) -> f32 {
     let world = unsafe { &mut *world };
-    let handle = ColliderHandle::from_raw_parts(handle, 0);
+    let Some(handle) = world.collider_handles.resolve(handle) else {
+        return 0.0;
+    };
     world.colliders.get(handle).map(|c| c.friction()).unwrap_or(0.0)
 }
 
 #[no_mangle]
 pub extern "C" fn rapier_collider_get_restitution(world: *mut RapierWorld, handle: u32) -> f32 {
     let world = unsafe { &mut *world };
-    let handle = ColliderHandle::from_raw_parts(handle, 0);
+    let Some(handle) = world.collider_handles.resolve(handle) else {
+        return 0.0;
+    };
     world.colliders.get(handle).map(|c| c.restitution()).unwrap_or(0.0)
 }
 
 #[no_mangle]
 pub extern "C" fn rapier_collider_get_density(world: *mut RapierWorld, handle: u32) -> f32 {
     let world = unsafe { &mut *world };
-    let handle = ColliderHandle::from_raw_parts(handle, 0);
+    let Some(handle) = world.collider_handles.resolve(handle) else {
+        return 0.0;
+    };
     world.colliders.get(handle).map(|c| c.density()).unwrap_or(0.0)
 }

@@ -106,7 +106,13 @@ pub extern "C" fn rapier_character_controller_move(
     let world = unsafe { &mut *world };
     let ctrl = unsafe { &mut *ctrl };
 
-    let handle = ColliderHandle::from_raw_parts(collider_handle, 0);
+    // Stale/unknown collider id: same no-move result as a missing collider.
+    let Some(handle) = world.collider_handles.resolve(collider_handle) else {
+        ctrl.grounded = false;
+        ctrl.on_wall = false;
+        ctrl.on_ceiling = false;
+        return Vec3 { x: 0.0, y: 0.0, z: 0.0 };
+    };
 
     // Retrieve the current shape + position from the collider.
     let (shape, shape_pos) = if let Some(collider) = world.colliders.get(handle) {

@@ -1,4 +1,4 @@
-use crate::types::RapierWorld;
+use crate::types::{HandleMap, RapierWorld};
 use rapier3d::prelude::*;
 use std::os::raw::c_char;
 
@@ -35,6 +35,11 @@ pub extern "C" fn rapier_world_create() -> *mut RapierWorld {
         soft_bodies: SoftBodySet::new(),
 
         ccd_solver: CCDSolver::new(),
+
+        body_handles: HandleMap::new(),
+        collider_handles: HandleMap::new(),
+        joint_handles: HandleMap::new(),
+        soft_body_handles: HandleMap::new(),
     };
 
     Box::into_raw(Box::new(world))

@@ -16,6 +16,15 @@ use rapier3d::prelude::*;
 /// Opaque wrapper stored behind the FFI pointer.
 pub struct VehicleController {
     pub vehicle: DynamicRayCastVehicleController,
+    /// External id of the chassis body. `rapier_vehicle_create` receives no
+    /// world pointer, so the id can only be resolved to a generation-tagged
+    /// handle in `rapier_vehicle_update` (which does receive the world).
+    chassis_external_id: u32,
+    /// External collider ids of each wheel's ground object, translated in
+    /// `rapier_vehicle_update`; `u32::MAX` = no contact / unregistered.
+    /// `rapier_vehicle_wheel_ground_object` receives no world pointer, so it
+    /// serves this cache.
+    ground_external_ids: Vec<u32>,
 }
 
 // ----------------------------------------------------------------------------
@@ -23,7 +32,8 @@ pub struct VehicleController {
 // ----------------------------------------------------------------------------
 
 /// Creates a new vehicle controller for the chassis rigid body identified by
-/// `chassis_handle` (generation-0).
+/// the external id `chassis_handle`. The id is resolved against the world on
+/// every `rapier_vehicle_update`; if it is stale/unknown the update no-ops.
 ///
 /// `index_up_axis`      - axis index of local *up* direction (0=x,1=y,2=z).
 /// `index_forward_axis` - axis index of local *forward* direction.
@@ -33,11 +43,14 @@ pub extern "C" fn rapier_vehicle_create(
     index_up_axis: u32,
     index_forward_axis: u32,
 ) -> *mut VehicleController {
-    let rb_handle = RigidBodyHandle::from_raw_parts(chassis_handle, 0);
-    let mut vehicle = DynamicRayCastVehicleController::new(rb_handle);
+    let mut vehicle = DynamicRayCastVehicleController::new(RigidBodyHandle::invalid());
     vehicle.index_up_axis = index_up_axis as usize;
     vehicle.index_forward_axis = index_forward_axis as usize;
-    Box::into_raw(Box::new(VehicleController { vehicle }))
+    Box::into_raw(Box::new(VehicleController {
+        vehicle,
+        chassis_external_id: chassis_handle,
+        ground_external_ids: Vec::new(),
+    }))
 }
 
 /// Frees a vehicle controller previously created with `rapier_vehicle_create`.
@@ -87,6 +100,7 @@ pub extern "C" fn rapier_vehicle_add_wheel(
         ..d
     };
     let idx = v.vehicle.wheels().len();
+    v.ground_external_ids.push(u32::MAX);
     v.vehicle.add_wheel(
         Vector::new(chassis_connection_x, chassis_connection_y, chassis_connection_z),
         Vector::new(direction_x, direction_y, direction_z),
@@ -145,6 +159,13 @@ pub extern "C" fn rapier_vehicle_set_brake(vehicle: *mut VehicleController, whee
 pub extern "C" fn rapier_vehicle_update(world: *mut RapierWorld, vehicle: *mut VehicleController, dt: f32) {
     let world = unsafe { &mut *world };
     let v = unsafe { &mut *vehicle };
+    // Resolve the chassis external id now that the world is available.
+    // A stale/unknown chassis id makes the update a no-op rather than
+    // driving whatever body reused the slot.
+    let Some(chassis) = world.body_handles.resolve(v.chassis_external_id) else {
+        return;
+    };
+    v.vehicle.chassis = chassis;
     let qp = world.broad_phase.as_query_pipeline_mut(
         world.narrow_phase.query_dispatcher(),
         &mut world.bodies,
@@ -152,6 +173,19 @@ pub extern "C" fn rapier_vehicle_update(world: *mut RapierWorld, vehicle: *mut V
         QueryFilter::default().exclude_rigid_body(v.vehicle.chassis),
     );
     v.vehicle.update_vehicle(dt, qp);
+    // Translate wheel ground colliders to external ids for the world-less
+    // ground-object accessor.
+    v.ground_external_ids = v
+        .vehicle
+        .wheels()
+        .iter()
+        .map(|w| {
+            w.raycast_info()
+                .ground_object
+                .and_then(|h| world.collider_handles.external_id(h.into_raw_parts()))
+                .unwrap_or(u32::MAX)
+        })
+        .collect();
 }
 
 // ----------------------------------------------------------------------------
@@ -237,13 +271,15 @@ pub extern "C" fn rapier_vehicle_current_speed(vehicle: *const VehicleController
     unsafe { (*vehicle).vehicle.current_vehicle_speed }
 }
 
-/// Returns the raw collider-handle index of the ground object hit by a wheel, or `u32::MAX`.
+/// Returns the external collider id of the ground object hit by a wheel, or
+/// `u32::MAX` (no contact, or a collider never registered externally, e.g.
+/// soft-body internals). Translated during `rapier_vehicle_update`.
 #[no_mangle]
 pub extern "C" fn rapier_vehicle_wheel_ground_object(vehicle: *const VehicleController, wheel_index: u32) -> u32 {
     unsafe {
-        (*vehicle).vehicle.wheels().get(wheel_index as usize)
-            .and_then(|w| w.raycast_info().ground_object)
-            .map(|h| h.0.into_raw_parts().0)
+        (&(*vehicle).ground_external_ids)
+            .get(wheel_index as usize)
+            .copied()
             .unwrap_or(u32::MAX)
     }
 }
