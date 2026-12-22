@@ -191,7 +191,16 @@ class RapierWorld {
   RigidBody createRigidBody(RigidBodyDesc desc) {
     checkAlive();
     final handle = bindings.createRigidBody(_worldHandle, desc);
-    final body = RigidBody(handle, this);
+    if (handle == 0xFFFFFFFF) {
+      throw StateError('Failed to create rigid body: invalid body type ${desc.type}.');
+    }
+    final body = RigidBody(
+      handle,
+      this,
+      linearDamping: desc.linearDamping,
+      angularDamping: desc.angularDamping,
+      canSleep: desc.canSleep,
+    );
     _bodies.add(body);
     return body;
   }
@@ -282,11 +291,26 @@ class RapierWorld {
   //--------------------------
 
   Collider createCollider(RigidBody body, ColliderDesc desc) {
-    if (desc.shapeType == ColliderShapeType.convexHull && desc.points != null) {
-      return createConvexHullCollider(body, desc.points!, desc: desc);
+    if (desc.shapeType == ColliderShapeType.convexHull) {
+      final points = desc.points;
+      if (points == null) {
+        throw ArgumentError('Convex hull desc has no points; use ColliderDesc.convexHull(points).');
+      }
+      return createConvexHullCollider(body, points, desc: desc);
     }
-    if (desc.shapeType == ColliderShapeType.convexMesh && desc.points != null && desc.indices != null) {
-      return createConvexMeshCollider(body, desc.points!, desc.indices!, desc: desc);
+    if (desc.shapeType == ColliderShapeType.convexMesh) {
+      final points = desc.points;
+      final indices = desc.indices;
+      if (points == null || indices == null) {
+        throw ArgumentError('Convex mesh desc needs both points and indices; use ColliderDesc.convexMesh(...).');
+      }
+      return createConvexMeshCollider(body, points, indices, desc: desc);
+    }
+    if (desc.shapeType == ColliderShapeType.heightfield) {
+      throw ArgumentError(
+        'Heightfield colliders cannot be created from a ColliderDesc; '
+        'use createHeightfieldCollider(body, heights, nrows, ncols, scale).',
+      );
     }
     _checkBody(body);
     final handle = bindings.createCollider(_worldHandle, body.handle, desc);
@@ -946,7 +970,33 @@ class RapierWorld {
     );
   }
 
+  // Queries can only sweep/test primitive shapes; heightfield and convex
+  // descs have no query representation and used to silently query with a
+  // cuboid built from the desc's (zero) half-extents.
+  static void _validateQueryShape(ColliderDesc shapeDesc, String method) {
+    switch (shapeDesc.shapeType) {
+      case ColliderShapeType.heightfield:
+      case ColliderShapeType.convexHull:
+      case ColliderShapeType.convexMesh:
+        throw ArgumentError(
+          '$method does not support ${shapeDesc.shapeType.name} shapes; '
+          'use a cuboid, ball, cylinder, cone, or capsule desc.',
+        );
+      case ColliderShapeType.cuboid:
+      case ColliderShapeType.ball:
+      case ColliderShapeType.cylinder:
+      case ColliderShapeType.cone:
+      case ColliderShapeType.capsuleX:
+      case ColliderShapeType.capsuleY:
+      case ColliderShapeType.capsuleZ:
+        break;
+    }
+  }
+
   /// Sweeps a shape defined by [shapeDesc] from [pos] with [rot] along velocity vector [vel] up to [maxToi].
+  ///
+  /// [shapeDesc] must be a primitive shape (cuboid, ball, cylinder, cone,
+  /// capsule); heightfield/convex descs throw [ArgumentError].
   ShapeIntersection? castShape(
     Vector3 pos,
     Quaternion rot,
@@ -956,6 +1006,7 @@ class RapierWorld {
     bool stopAtPenetration = true,
     QueryFilter filter = QueryFilter.none,
   }) {
+    _validateQueryShape(shapeDesc, 'castShape');
     checkAlive();
     _checkFilter(filter);
     final raw = bindings.castShape(
@@ -1008,6 +1059,9 @@ class RapierWorld {
   }
 
   /// Finds all colliders containing point [pt].
+  ///
+  /// At most 128 colliders are returned (fixed native/JS result buffer);
+  /// if more colliders contain the point, the rest are omitted.
   List<Collider> intersectionsWithPoint(Vector3 pt, {QueryFilter filter = QueryFilter.none}) {
     checkAlive();
     _checkFilter(filter);
@@ -1028,12 +1082,16 @@ class RapierWorld {
   }
 
   /// Tests if a shape at [pos] and [rot] intersects any collider in the world.
+  ///
+  /// [shapeDesc] must be a primitive shape (cuboid, ball, cylinder, cone,
+  /// capsule); heightfield/convex descs throw [ArgumentError].
   Collider? intersectionWithShape(
     Vector3 pos,
     Quaternion rot,
     ColliderDesc shapeDesc, {
     QueryFilter filter = QueryFilter.none,
   }) {
+    _validateQueryShape(shapeDesc, 'intersectionWithShape');
     checkAlive();
     _checkFilter(filter);
     final handle = bindings.intersectionWithShape(

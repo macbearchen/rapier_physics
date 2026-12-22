@@ -80,6 +80,9 @@ class RapierBindingsImpl extends RapierBindings {
     if (desc.ccdEnabled) {
       setBodyCCD(world, handle, true);
     }
+    if (!desc.canSleep) {
+      setBodyCanSleep(world, handle, false);
+    }
 
     return handle;
   }
@@ -127,6 +130,10 @@ class RapierBindingsImpl extends RapierBindings {
   @override
   void setBodyCCD(int world, int body, bool enabled) =>
       web_ffi.rapier_rigid_body_set_ccd(world.toJS, body.toJS, enabled.toJS);
+
+  @override
+  void setBodyCanSleep(int world, int body, bool canSleep) =>
+      web_ffi.rapier_rigid_body_set_can_sleep(world.toJS, body.toJS, canSleep.toJS);
 
   @override
   void wakeBody(int world, int body) => web_ffi.rapier_rigid_body_wake(world.toJS, body.toJS);

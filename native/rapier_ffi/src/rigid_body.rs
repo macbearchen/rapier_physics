@@ -10,7 +10,10 @@ pub extern "C" fn rapier_rigid_body_create(world: *mut RapierWorld, x: f32, y: f
         1 => RigidBodyBuilder::fixed(),
         2 => RigidBodyBuilder::kinematic_position_based(),
         3 => RigidBodyBuilder::kinematic_velocity_based(),
-        _ => RigidBodyBuilder::dynamic(),
+        // Unknown body type: invalid-handle sentinel instead of silently
+        // creating a dynamic body. Dart validates before this, so this is
+        // defense-in-depth for direct FFI callers.
+        _ => return u32::MAX,
     };
 
     let body = builder.translation(Vector::new(x, y, z)).build();
@@ -143,6 +146,30 @@ pub extern "C" fn rapier_rigid_body_set_ccd(world: *mut RapierWorld, body_handle
     };
     if let Some(body) = world.bodies.get_mut(handle) {
         body.enable_ccd(enabled);
+    }
+}
+
+/// Enable/disable sleeping for a body. Mirrors
+/// `RigidBodyBuilder::can_sleep`: disabling sets the activation
+/// thresholds negative (rapier's never-sleep marker) and wakes the body;
+/// enabling restores the default thresholds.
+#[no_mangle]
+pub extern "C" fn rapier_rigid_body_set_can_sleep(world: *mut RapierWorld, body_handle: u32, can_sleep: bool) {
+    let world = unsafe { &mut *world };
+    let Some(handle) = world.body_handles.resolve(body_handle) else {
+        return;
+    };
+    if let Some(body) = world.bodies.get_mut(handle) {
+        let activation = body.activation_mut();
+        if can_sleep {
+            activation.normalized_linear_threshold =
+                RigidBodyActivation::default_normalized_linear_threshold();
+            activation.angular_threshold = RigidBodyActivation::default_angular_threshold();
+        } else {
+            activation.normalized_linear_threshold = -1.0;
+            activation.angular_threshold = -1.0;
+            body.wake_up(true);
+        }
     }
 }
 

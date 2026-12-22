@@ -69,6 +69,9 @@ class RapierBindingsImpl extends RapierBindings {
   void setBodyCCD(int world, int body, bool enabled) => throw UnsupportedError('Stub');
 
   @override
+  void setBodyCanSleep(int world, int body, bool canSleep) => throw UnsupportedError('Stub');
+
+  @override
   void wakeBody(int world, int body) => throw UnsupportedError('Stub');
 
   @override

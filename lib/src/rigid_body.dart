@@ -12,7 +12,20 @@ class RigidBody {
   /// throws after destroy/re-init like the original.
   final int epoch;
 
-  RigidBody(this.handle, this.world) : epoch = world.epoch;
+  /// [linearDamping]/[angularDamping]/[canSleep] seed the cached getters
+  /// from the creation desc. A body reconstructed around an existing
+  /// handle (adapter pattern) starts from the defaults (0 / true) until
+  /// first set, since there is no native getter to read them back.
+  RigidBody(
+    this.handle,
+    this.world, {
+    double linearDamping = 0.0,
+    double angularDamping = 0.0,
+    bool canSleep = true,
+  })  : epoch = world.epoch,
+        _linearDamping = linearDamping,
+        _angularDamping = angularDamping,
+        _canSleep = canSleep;
 
   void _checkAlive() => world.checkAliveEpoch(epoch);
 
@@ -22,8 +35,19 @@ class RigidBody {
   /// All joints attached to this rigid body.
   List<Joint> get joints => world.getBodyJoints(this);
 
-  double _linearDamping = 0.0;
-  double _angularDamping = 0.0;
+  double _linearDamping;
+  double _angularDamping;
+  bool _canSleep;
+
+  /// Whether this body may sleep when at rest. Setting false keeps it
+  /// always active (and wakes it); setting true restores rapier's
+  /// default sleep thresholds.
+  bool get canSleep => _canSleep;
+  set canSleep(bool value) {
+    _checkAlive();
+    _canSleep = value;
+    RapierWorld.bindings.setBodyCanSleep(world.worldHandle, handle, value);
+  }
 
   /// Linear damping coefficient. 0 = no damping.
   double get linearDamping => _linearDamping;
