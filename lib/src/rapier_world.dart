@@ -189,6 +189,9 @@ class RapierWorld {
       return createConvexMeshCollider(body, desc.points!, desc.indices!, desc: desc);
     }
     final handle = bindings.createCollider(_worldHandle, body.handle, desc);
+    if (handle == 0xFFFFFFFF) {
+      throw StateError('Failed to create collider: rigid body handle is invalid or stale.');
+    }
     final collider = Collider(handle, body);
     _registerCollider(collider);
     return collider;
@@ -205,6 +208,9 @@ class RapierWorld {
       scale.y,
       scale.z,
     );
+    if (handle == 0xFFFFFFFF) {
+      throw StateError('Failed to create heightfield collider: rigid body handle is invalid or stale.');
+    }
     final collider = HeightfieldCollider(handle, body);
     _registerCollider(collider);
     return collider;
@@ -320,6 +326,9 @@ class RapierWorld {
       rot2.z,
       rot2.w,
     );
+    if (handle == 0xFFFFFFFF) {
+      throw StateError('Failed to create joint: a rigid body handle is invalid or stale.');
+    }
     final joint = FixedJoint(handle, body1, body2);
     _registerJoint(joint);
     return joint;
@@ -338,6 +347,9 @@ class RapierWorld {
       anchor2.y,
       anchor2.z,
     );
+    if (handle == 0xFFFFFFFF) {
+      throw StateError('Failed to create joint: a rigid body handle is invalid or stale.');
+    }
     final joint = SphericalJoint(handle, body1, body2);
     _registerJoint(joint);
     return joint;
@@ -359,6 +371,9 @@ class RapierWorld {
       anchor2.y,
       anchor2.z,
     );
+    if (handle == 0xFFFFFFFF) {
+      throw StateError('Failed to create joint: a rigid body handle is invalid or stale.');
+    }
     final joint = RevoluteJoint(handle, body1, body2, axis);
     _registerJoint(joint);
     return joint;
@@ -380,6 +395,9 @@ class RapierWorld {
       anchor2.y,
       anchor2.z,
     );
+    if (handle == 0xFFFFFFFF) {
+      throw StateError('Failed to create joint: a rigid body handle is invalid or stale.');
+    }
     final joint = PrismaticJoint(handle, body1, body2, axis);
     _registerJoint(joint);
     return joint;
@@ -398,6 +416,9 @@ class RapierWorld {
       anchor2.y,
       anchor2.z,
     );
+    if (handle == 0xFFFFFFFF) {
+      throw StateError('Failed to create joint: a rigid body handle is invalid or stale.');
+    }
     final joint = GenericJoint(handle, body1, body2);
     _registerJoint(joint);
     return joint;
@@ -417,6 +438,9 @@ class RapierWorld {
       anchor2.z,
       maxDistance,
     );
+    if (handle == 0xFFFFFFFF) {
+      throw StateError('Failed to create joint: a rigid body handle is invalid or stale.');
+    }
     final joint = RopeJoint(handle, body1, body2, maxDistance);
     _registerJoint(joint);
     return joint;
@@ -454,6 +478,9 @@ class RapierWorld {
       worldRot.z,
       worldRot.w,
     );
+    if (handle == 0xFFFFFFFF) {
+      throw StateError('Failed to create joint: a rigid body handle is invalid or stale.');
+    }
     final joint = FixedJoint(handle, body, ground);
     _registerJoint(joint);
     return joint;
@@ -473,6 +500,9 @@ class RapierWorld {
       worldAnchor.y,
       worldAnchor.z,
     );
+    if (handle == 0xFFFFFFFF) {
+      throw StateError('Failed to create joint: a rigid body handle is invalid or stale.');
+    }
     final joint = SphericalJoint(handle, body, ground);
     _registerJoint(joint);
     return joint;
@@ -495,6 +525,9 @@ class RapierWorld {
       worldAnchor.y,
       worldAnchor.z,
     );
+    if (handle == 0xFFFFFFFF) {
+      throw StateError('Failed to create joint: a rigid body handle is invalid or stale.');
+    }
     final joint = RevoluteJoint(handle, body, ground, worldAxis);
     _registerJoint(joint);
     return joint;
@@ -517,6 +550,9 @@ class RapierWorld {
       worldAnchor.y,
       worldAnchor.z,
     );
+    if (handle == 0xFFFFFFFF) {
+      throw StateError('Failed to create joint: a rigid body handle is invalid or stale.');
+    }
     final joint = PrismaticJoint(handle, body, ground, worldAxis);
     _registerJoint(joint);
     return joint;

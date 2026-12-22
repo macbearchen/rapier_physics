@@ -1,4 +1,74 @@
 use rapier3d::prelude::*;
+use std::collections::HashMap;
+
+/// Indirection between the u32 handles exposed over FFI and rapier's
+/// generation-tagged handles.
+///
+/// Rapier handles are (arena index, generation); only the index used to cross
+/// the FFI boundary, so after a remove+recreate reused a slot with
+/// generation > 0, the reconstructed generation-0 handle silently missed.
+/// External ids are issued monotonically from 1 and never reused within a
+/// world's lifetime, so a stale id resolves to `None` instead of aliasing a
+/// new object. `0` and `u32::MAX` are never issued: `u32::MAX` is the
+/// existing invalid/no-exclusion sentinel.
+pub struct HandleMap<H: Copy> {
+    forward: HashMap<u32, H>,
+    reverse: HashMap<(u32, u32), u32>,
+    next_id: u32,
+}
+
+impl<H: Copy> HandleMap<H> {
+    pub fn new() -> Self {
+        Self {
+            forward: HashMap::new(),
+            reverse: HashMap::new(),
+            next_id: 1,
+        }
+    }
+
+    /// Register a rapier handle (identified by its raw parts) and return its
+    /// external id. Registering the same handle twice returns the same id.
+    pub fn register(&mut self, handle: H, raw_parts: (u32, u32)) -> u32 {
+        if let Some(&id) = self.reverse.get(&raw_parts) {
+            return id;
+        }
+        let mut id = self.next_id;
+        while id == 0 || id == u32::MAX || self.forward.contains_key(&id) {
+            id = id.wrapping_add(1);
+        }
+        self.next_id = id.wrapping_add(1);
+        self.forward.insert(id, handle);
+        self.reverse.insert(raw_parts, id);
+        id
+    }
+
+    /// Resolve an external id to its rapier handle; `None` for stale/unknown.
+    pub fn resolve(&self, id: u32) -> Option<H> {
+        self.forward.get(&id).copied()
+    }
+
+    /// Drop an external id, returning the handle it pointed to.
+    pub fn unregister(&mut self, id: u32) -> Option<H> {
+        let handle = self.forward.remove(&id)?;
+        self.reverse.retain(|_, &mut v| v != id);
+        Some(handle)
+    }
+
+    /// Drop the registration for a rapier handle given by raw parts (cascade
+    /// cleanup when rapier removes attached objects). Returns the external
+    /// id that was dropped, if any.
+    pub fn unregister_raw(&mut self, raw_parts: (u32, u32)) -> Option<u32> {
+        let id = self.reverse.remove(&raw_parts)?;
+        self.forward.remove(&id);
+        Some(id)
+    }
+
+    /// External id for a rapier handle given by raw parts (query results);
+    /// `None` if it was never registered (e.g. soft-body internals).
+    pub fn external_id(&self, raw_parts: (u32, u32)) -> Option<u32> {
+        self.reverse.get(&raw_parts).copied()
+    }
+}
 
 #[repr(C)]
 pub struct Vec3 {
@@ -34,6 +104,12 @@ pub struct RapierWorld {
     pub soft_bodies: SoftBodySet,
 
     pub ccd_solver: CCDSolver,
+
+    // External u32 id <-> generation-tagged rapier handle indirection.
+    pub body_handles: HandleMap<RigidBodyHandle>,
+    pub collider_handles: HandleMap<ColliderHandle>,
+    pub joint_handles: HandleMap<ImpulseJointHandle>,
+    pub soft_body_handles: HandleMap<SoftBodyHandle>,
 }
 
 #[repr(C)]

@@ -27,12 +27,22 @@ fn build_shape(desc: &ColliderDesc) -> SharedShape {
 }
 
 fn get_parent_body_handle(world: &RapierWorld, collider_handle: ColliderHandle) -> u32 {
+    // No parent (or a parent never registered, e.g. a soft body's hidden
+    // root body) -> u32::MAX, the invalid-handle sentinel. This used to
+    // return 0, which was a valid arena index.
     world
         .colliders
         .get(collider_handle)
         .and_then(|c| c.parent())
-        .map(|p| p.into_raw_parts().0)
-        .unwrap_or(0)
+        .and_then(|p| world.body_handles.external_id(p.into_raw_parts()))
+        .unwrap_or(u32::MAX)
+}
+
+fn external_collider_id(world: &RapierWorld, handle: ColliderHandle) -> u32 {
+    world
+        .collider_handles
+        .external_id(handle.into_raw_parts())
+        .unwrap_or(u32::MAX)
 }
 
 fn sync_colliders_and_broad_phase(world: &mut RapierWorld) {
@@ -66,12 +76,18 @@ fn build_query_pipeline<'a>(
 ) -> rapier3d::pipeline::QueryPipeline<'a> {
     sync_colliders_and_broad_phase(world);
 
+    // Exclusion ids are external ids; NO_EXCLUSION or a stale/unknown id
+    // means no exclusion.
     let mut filter = QueryFilter::default();
     if exclude_collider != NO_EXCLUSION {
-        filter = filter.exclude_collider(ColliderHandle::from_raw_parts(exclude_collider, 0));
+        if let Some(handle) = world.collider_handles.resolve(exclude_collider) {
+            filter = filter.exclude_collider(handle);
+        }
     }
     if exclude_rigid_body != NO_EXCLUSION {
-        filter = filter.exclude_rigid_body(RigidBodyHandle::from_raw_parts(exclude_rigid_body, 0));
+        if let Some(handle) = world.body_handles.resolve(exclude_rigid_body) {
+            filter = filter.exclude_rigid_body(handle);
+        }
     }
 
     world.query_broad_phase.as_query_pipeline(
@@ -105,7 +121,7 @@ pub extern "C" fn rapier_world_cast_ray(
         let rb_handle = get_parent_body_handle(world, handle);
         let hit_pt = ray.point_at(toi);
         RayIntersectionC {
-            collider_handle: handle.into_raw_parts().0,
+            collider_handle: external_collider_id(world, handle),
             rigid_body_handle: rb_handle,
             toi,
             point_x: hit_pt.x,
@@ -154,7 +170,7 @@ pub extern "C" fn rapier_world_cast_ray_and_get_normal(
         let rb_handle = get_parent_body_handle(world, handle);
         let hit_pt = ray.point_at(intersection.time_of_impact);
         RayIntersectionC {
-            collider_handle: handle.into_raw_parts().0,
+            collider_handle: external_collider_id(world, handle),
             rigid_body_handle: rb_handle,
             toi: intersection.time_of_impact,
             point_x: hit_pt.x,
@@ -223,7 +239,7 @@ pub extern "C" fn rapier_world_cast_shape(
     {
         let rb_handle = get_parent_body_handle(world, handle);
         ShapeCastHitC {
-            collider_handle: handle.into_raw_parts().0,
+            collider_handle: external_collider_id(world, handle),
             rigid_body_handle: rb_handle,
             toi: hit.time_of_impact,
             point_x: hit.witness1.x,
@@ -282,7 +298,7 @@ pub extern "C" fn rapier_world_project_point(
     if let Some((handle, proj)) = query_pipeline.project_point(pt, f32::MAX, solid) {
         let rb_handle = get_parent_body_handle(world, handle);
         PointProjectionC {
-            collider_handle: handle.into_raw_parts().0,
+            collider_handle: external_collider_id(world, handle),
             rigid_body_handle: rb_handle,
             point_x: proj.point.x,
             point_y: proj.point.y,
@@ -318,11 +334,18 @@ pub extern "C" fn rapier_world_intersections_with_point(
     let query_pipeline = build_query_pipeline(world, exclude_collider, exclude_rigid_body);
     let pt = point![px, py, pz].into();
 
+    // Collect first: the pipeline holds a mutable borrow of the world, so
+    // external-id translation has to happen after it is dropped.
+    let handles: Vec<ColliderHandle> = query_pipeline
+        .intersect_point(pt)
+        .map(|(handle, _)| handle)
+        .collect();
+
     let mut count = 0;
-    for (handle, _) in query_pipeline.intersect_point(pt) {
+    for handle in handles {
         if count < max_out_colliders && !out_colliders.is_null() {
             unsafe {
-                *out_colliders.add(count) = handle.into_raw_parts().0;
+                *out_colliders.add(count) = external_collider_id(world, handle);
             }
         }
         count += 1;
@@ -355,13 +378,14 @@ pub extern "C" fn rapier_world_intersection_with_shape(
         make_rotation(rx, ry, rz, rw),
     );
 
-    let hit = query_pipeline
+    let handle = query_pipeline
         .intersect_shape(pose.into(), shape.as_ref())
         .next()
-        .map(|(h, _)| h.into_raw_parts().0)
-        .unwrap_or(u32::MAX);
+        .map(|(h, _)| h);
 
-    hit
+    handle
+        .map(|h| external_collider_id(world, h))
+        .unwrap_or(u32::MAX)
 }
 
 #[cfg(test)]

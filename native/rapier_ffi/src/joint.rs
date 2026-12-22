@@ -35,8 +35,12 @@ pub extern "C" fn rapier_joint_create_fixed(
     r2w: f32,
 ) -> u32 {
     let world = unsafe { &mut *world };
-    let b1 = RigidBodyHandle::from_raw_parts(body1, 0);
-    let b2 = RigidBodyHandle::from_raw_parts(body2, 0);
+    let (Some(b1), Some(b2)) = (
+        world.body_handles.resolve(body1),
+        world.body_handles.resolve(body2),
+    ) else {
+        return u32::MAX;
+    };
 
     let joint = FixedJointBuilder::new()
         .local_frame1(
@@ -55,7 +59,7 @@ pub extern "C" fn rapier_joint_create_fixed(
         );
 
     let handle = world.impulse_joints.insert(b1, b2, joint, true);
-    handle.into_raw_parts().0
+    world.joint_handles.register(handle, handle.into_raw_parts())
 }
 
 #[no_mangle]
@@ -71,15 +75,19 @@ pub extern "C" fn rapier_joint_create_spherical(
     a2z: f32,
 ) -> u32 {
     let world = unsafe { &mut *world };
-    let b1 = RigidBodyHandle::from_raw_parts(body1, 0);
-    let b2 = RigidBodyHandle::from_raw_parts(body2, 0);
+    let (Some(b1), Some(b2)) = (
+        world.body_handles.resolve(body1),
+        world.body_handles.resolve(body2),
+    ) else {
+        return u32::MAX;
+    };
 
     let joint = SphericalJointBuilder::new()
         .local_anchor1(Vector::new(a1x, a1y, a1z))
         .local_anchor2(Vector::new(a2x, a2y, a2z));
 
     let handle = world.impulse_joints.insert(b1, b2, joint, true);
-    handle.into_raw_parts().0
+    world.joint_handles.register(handle, handle.into_raw_parts())
 }
 
 #[no_mangle]
@@ -98,15 +106,19 @@ pub extern "C" fn rapier_joint_create_revolute(
     a2z: f32,
 ) -> u32 {
     let world = unsafe { &mut *world };
-    let b1 = RigidBodyHandle::from_raw_parts(body1, 0);
-    let b2 = RigidBodyHandle::from_raw_parts(body2, 0);
+    let (Some(b1), Some(b2)) = (
+        world.body_handles.resolve(body1),
+        world.body_handles.resolve(body2),
+    ) else {
+        return u32::MAX;
+    };
 
     let joint = RevoluteJointBuilder::new(Vector::new(vx, vy, vz))
         .local_anchor1(Vector::new(a1x, a1y, a1z))
         .local_anchor2(Vector::new(a2x, a2y, a2z));
 
     let handle = world.impulse_joints.insert(b1, b2, joint, true);
-    handle.into_raw_parts().0
+    world.joint_handles.register(handle, handle.into_raw_parts())
 }
 
 #[no_mangle]
@@ -125,15 +137,19 @@ pub extern "C" fn rapier_joint_create_prismatic(
     a2z: f32,
 ) -> u32 {
     let world = unsafe { &mut *world };
-    let b1 = RigidBodyHandle::from_raw_parts(body1, 0);
-    let b2 = RigidBodyHandle::from_raw_parts(body2, 0);
+    let (Some(b1), Some(b2)) = (
+        world.body_handles.resolve(body1),
+        world.body_handles.resolve(body2),
+    ) else {
+        return u32::MAX;
+    };
 
     let joint = PrismaticJointBuilder::new(Vector::new(vx, vy, vz))
         .local_anchor1(Vector::new(a1x, a1y, a1z))
         .local_anchor2(Vector::new(a2x, a2y, a2z));
 
     let handle = world.impulse_joints.insert(b1, b2, joint, true);
-    handle.into_raw_parts().0
+    world.joint_handles.register(handle, handle.into_raw_parts())
 }
 
 #[no_mangle]
@@ -149,8 +165,12 @@ pub extern "C" fn rapier_joint_create_generic(
     a2z: f32,
 ) -> u32 {
     let world = unsafe { &mut *world };
-    let b1 = RigidBodyHandle::from_raw_parts(body1, 0);
-    let b2 = RigidBodyHandle::from_raw_parts(body2, 0);
+    let (Some(b1), Some(b2)) = (
+        world.body_handles.resolve(body1),
+        world.body_handles.resolve(body2),
+    ) else {
+        return u32::MAX;
+    };
 
     let joint = GenericJointBuilder::new(JointAxesMask::empty())
         .local_anchor1(point![a1x, a1y, a1z].into())
@@ -158,7 +178,7 @@ pub extern "C" fn rapier_joint_create_generic(
         .build();
 
     let handle = world.impulse_joints.insert(b1, b2, joint, true);
-    handle.into_raw_parts().0
+    world.joint_handles.register(handle, handle.into_raw_parts())
 }
 
 #[no_mangle]
@@ -175,28 +195,36 @@ pub extern "C" fn rapier_joint_create_rope(
     max_dist: f32,
 ) -> u32 {
     let world = unsafe { &mut *world };
-    let b1 = RigidBodyHandle::from_raw_parts(body1, 0);
-    let b2 = RigidBodyHandle::from_raw_parts(body2, 0);
+    let (Some(b1), Some(b2)) = (
+        world.body_handles.resolve(body1),
+        world.body_handles.resolve(body2),
+    ) else {
+        return u32::MAX;
+    };
 
     let joint = RopeJointBuilder::new(max_dist)
         .local_anchor1(point![a1x, a1y, a1z].into())
         .local_anchor2(point![a2x, a2y, a2z].into());
 
     let handle = world.impulse_joints.insert(b1, b2, joint, true);
-    handle.into_raw_parts().0
+    world.joint_handles.register(handle, handle.into_raw_parts())
 }
 
 #[no_mangle]
 pub extern "C" fn rapier_joint_remove(world: *mut RapierWorld, handle: u32) {
     let world = unsafe { &mut *world };
-    let handle = ImpulseJointHandle::from_raw_parts(handle, 0);
+    let Some(handle) = world.joint_handles.unregister(handle) else {
+        return;
+    };
     world.impulse_joints.remove(handle, true);
 }
 
 #[no_mangle]
 pub extern "C" fn rapier_joint_lock_axis(world: *mut RapierWorld, joint_handle: u32, axis: u8, locked: bool) {
     let world = unsafe { &mut *world };
-    let handle = ImpulseJointHandle::from_raw_parts(joint_handle, 0);
+    let Some(handle) = world.joint_handles.resolve(joint_handle) else {
+        return;
+    };
     if let Some(joint) = world.impulse_joints.get_mut(handle, true) {
         if let Some(axis) = u8_to_joint_axis(axis) {
             if locked {
@@ -211,7 +239,9 @@ pub extern "C" fn rapier_joint_lock_axis(world: *mut RapierWorld, joint_handle: 
 #[no_mangle]
 pub extern "C" fn rapier_joint_set_limits(world: *mut RapierWorld, joint_handle: u32, axis: u8, min: f32, max: f32) {
     let world = unsafe { &mut *world };
-    let handle = ImpulseJointHandle::from_raw_parts(joint_handle, 0);
+    let Some(handle) = world.joint_handles.resolve(joint_handle) else {
+        return;
+    };
     if let Some(joint) = world.impulse_joints.get_mut(handle, true) {
         if let Some(axis) = u8_to_joint_axis(axis) {
             joint.data.set_limits(axis, [min, max]);
@@ -230,7 +260,9 @@ pub extern "C" fn rapier_joint_configure_motor(
     damping: f32,
 ) {
     let world = unsafe { &mut *world };
-    let handle = ImpulseJointHandle::from_raw_parts(joint_handle, 0);
+    let Some(handle) = world.joint_handles.resolve(joint_handle) else {
+        return;
+    };
     if let Some(joint) = world.impulse_joints.get_mut(handle, true) {
         if let Some(axis) = u8_to_joint_axis(axis) {
             joint.data.set_motor_position(axis, target_pos, stiffness, damping);
@@ -249,7 +281,9 @@ pub extern "C" fn rapier_joint_configure_revolute_motor(
     damping: f32,
 ) {
     let world = unsafe { &mut *world };
-    let handle = ImpulseJointHandle::from_raw_parts(joint_handle, 0);
+    let Some(handle) = world.joint_handles.resolve(joint_handle) else {
+        return;
+    };
     if let Some(joint) = world.impulse_joints.get_mut(handle, true) {
         let axis = JointAxis::AngX;
         if stiffness > 0.0 {
@@ -270,7 +304,9 @@ pub extern "C" fn rapier_joint_configure_prismatic_motor(
     damping: f32,
 ) {
     let world = unsafe { &mut *world };
-    let handle = ImpulseJointHandle::from_raw_parts(joint_handle, 0);
+    let Some(handle) = world.joint_handles.resolve(joint_handle) else {
+        return;
+    };
     if let Some(joint) = world.impulse_joints.get_mut(handle, true) {
         let axis = JointAxis::LinX;
         if stiffness > 0.0 {
