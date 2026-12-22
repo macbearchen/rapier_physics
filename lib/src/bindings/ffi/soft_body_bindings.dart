@@ -2,7 +2,7 @@ part of 'rapier_bindings_impl.dart';
 
 typedef _SoftBodyCreateCuboidC =
     Uint32 Function(
-      Int64,
+      Pointer<Void>,
       Float,
       Float,
       Float,
@@ -15,7 +15,7 @@ typedef _SoftBodyCreateCuboidC =
     );
 typedef _SoftBodyCreateCuboidDart =
     int Function(
-      int,
+      Pointer<Void>,
       double,
       double,
       double,
@@ -28,13 +28,13 @@ typedef _SoftBodyCreateCuboidDart =
     );
 
 typedef _SoftBodyCreateSphereC =
-    Uint32 Function(Int64, Float, Float, Float, Float, Uint32);
+    Uint32 Function(Pointer<Void>, Float, Float, Float, Float, Uint32);
 typedef _SoftBodyCreateSphereDart =
-    int Function(int, double, double, double, double, int);
+    int Function(Pointer<Void>, double, double, double, double, int);
 
 typedef _SoftBodyCreateClothC =
     Uint32 Function(
-      Int64,
+      Pointer<Void>,
       Float,
       Float,
       Float,
@@ -49,7 +49,7 @@ typedef _SoftBodyCreateClothC =
     );
 typedef _SoftBodyCreateClothDart =
     int Function(
-      int,
+      Pointer<Void>,
       double,
       double,
       double,
@@ -63,26 +63,26 @@ typedef _SoftBodyCreateClothDart =
       int,
     );
 
-typedef _SoftBodyRemoveC = Void Function(Int64, Uint32);
-typedef _SoftBodyRemoveDart = void Function(int, int);
+typedef _SoftBodyRemoveC = Void Function(Pointer<Void>, Uint32);
+typedef _SoftBodyRemoveDart = void Function(Pointer<Void>, int);
 
-typedef _SoftBodyNumC = Uint32 Function(Int64, Uint32);
-typedef _SoftBodyNumDart = int Function(int, int);
+typedef _SoftBodyNumC = Uint32 Function(Pointer<Void>, Uint32);
+typedef _SoftBodyNumDart = int Function(Pointer<Void>, int);
 
 typedef _SoftBodyGetPositionsC =
-    Uint32 Function(Int64, Uint32, Pointer<Float>, Uint32);
+    Uint32 Function(Pointer<Void>, Uint32, Pointer<Float>, Uint32);
 typedef _SoftBodyGetPositionsDart =
-    int Function(int, int, Pointer<Float>, int);
+    int Function(Pointer<Void>, int, Pointer<Float>, int);
 
 typedef _SoftBodySetParticleVecC =
-    Void Function(Int64, Uint32, Uint32, Float, Float, Float);
+    Void Function(Pointer<Void>, Uint32, Uint32, Float, Float, Float);
 typedef _SoftBodySetParticleVecDart =
-    void Function(int, int, int, double, double, double);
+    void Function(Pointer<Void>, int, int, double, double, double);
 
 typedef _SoftBodyGetTrianglesC =
-    Uint32 Function(Int64, Uint32, Pointer<Uint32>, Uint32);
+    Uint32 Function(Pointer<Void>, Uint32, Pointer<Uint32>, Uint32);
 typedef _SoftBodyGetTrianglesDart =
-    int Function(int, int, Pointer<Uint32>, int);
+    int Function(Pointer<Void>, int, Pointer<Uint32>, int);
 
 mixin SoftBodyBindings on FfiBindingsBase implements RapierBindings {
   late _SoftBodyCreateCuboidDart _softBodyCreateCuboid;
@@ -154,7 +154,7 @@ mixin SoftBodyBindings on FfiBindingsBase implements RapierBindings {
     int nx,
     int ny,
     int nz,
-  ) => _softBodyCreateCuboid(world, cx, cy, cz, hx, hy, hz, nx, ny, nz);
+  ) => _softBodyCreateCuboid(Pointer<Void>.fromAddress(world), cx, cy, cz, hx, hy, hz, nx, ny, nz);
 
   @override
   int softBodyCreateSphere(
@@ -164,7 +164,7 @@ mixin SoftBodyBindings on FfiBindingsBase implements RapierBindings {
     double cz,
     double radius,
     int subdivisions,
-  ) => _softBodyCreateSphere(world, cx, cy, cz, radius, subdivisions);
+  ) => _softBodyCreateSphere(Pointer<Void>.fromAddress(world), cx, cy, cz, radius, subdivisions);
 
   @override
   int softBodyCreateCloth(
@@ -180,22 +180,22 @@ mixin SoftBodyBindings on FfiBindingsBase implements RapierBindings {
     double dvz,
     int nu,
     int nv,
-  ) => _softBodyCreateCloth(world, ox, oy, oz, dux, duy, duz, dvx, dvy, dvz, nu, nv);
+  ) => _softBodyCreateCloth(Pointer<Void>.fromAddress(world), ox, oy, oz, dux, duy, duz, dvx, dvy, dvz, nu, nv);
 
   @override
-  void softBodyRemove(int world, int handle) => _softBodyRemove(world, handle);
+  void softBodyRemove(int world, int handle) => _softBodyRemove(Pointer<Void>.fromAddress(world), handle);
 
   @override
   int softBodyNumParticles(int world, int handle) =>
-      _softBodyNumParticles(world, handle);
+      _softBodyNumParticles(Pointer<Void>.fromAddress(world), handle);
 
   @override
   Float32List softBodyGetParticlePositions(int world, int handle) {
-    final count = _softBodyNumParticles(world, handle);
+    final count = _softBodyNumParticles(Pointer<Void>.fromAddress(world), handle);
     if (count == 0) return Float32List(0);
     final ptr = calloc<Float>(count * 3);
     try {
-      final written = _softBodyGetParticlePositions(world, handle, ptr, count);
+      final written = _softBodyGetParticlePositions(Pointer<Void>.fromAddress(world), handle, ptr, count);
       return Float32List.fromList(ptr.asTypedList(written * 3));
     } finally {
       calloc.free(ptr);
@@ -210,7 +210,7 @@ mixin SoftBodyBindings on FfiBindingsBase implements RapierBindings {
     double x,
     double y,
     double z,
-  ) => _softBodySetParticlePosition(world, handle, index, x, y, z);
+  ) => _softBodySetParticlePosition(Pointer<Void>.fromAddress(world), handle, index, x, y, z);
 
   @override
   void softBodySetParticleVelocity(
@@ -220,7 +220,7 @@ mixin SoftBodyBindings on FfiBindingsBase implements RapierBindings {
     double vx,
     double vy,
     double vz,
-  ) => _softBodySetParticleVelocity(world, handle, index, vx, vy, vz);
+  ) => _softBodySetParticleVelocity(Pointer<Void>.fromAddress(world), handle, index, vx, vy, vz);
 
   @override
   void softBodySetParticleKinematicTarget(
@@ -230,19 +230,19 @@ mixin SoftBodyBindings on FfiBindingsBase implements RapierBindings {
     double x,
     double y,
     double z,
-  ) => _softBodySetParticleKinematicTarget(world, handle, index, x, y, z);
+  ) => _softBodySetParticleKinematicTarget(Pointer<Void>.fromAddress(world), handle, index, x, y, z);
 
   @override
   int softBodyNumBoundaryTriangles(int world, int handle) =>
-      _softBodyNumBoundaryTriangles(world, handle);
+      _softBodyNumBoundaryTriangles(Pointer<Void>.fromAddress(world), handle);
 
   @override
   Uint32List softBodyGetBoundaryTriangles(int world, int handle) {
-    final count = _softBodyNumBoundaryTriangles(world, handle);
+    final count = _softBodyNumBoundaryTriangles(Pointer<Void>.fromAddress(world), handle);
     if (count == 0) return Uint32List(0);
     final ptr = calloc<Uint32>(count * 3);
     try {
-      final written = _softBodyGetBoundaryTriangles(world, handle, ptr, count);
+      final written = _softBodyGetBoundaryTriangles(Pointer<Void>.fromAddress(world), handle, ptr, count);
       return Uint32List.fromList(ptr.asTypedList(written * 3));
     } finally {
       calloc.free(ptr);

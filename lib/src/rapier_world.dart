@@ -153,6 +153,7 @@ class RapierWorld {
     required Vector3 scale,
     RigidBodyDesc? desc,
   }) {
+    _validateHeightfield(heights, nrows, ncols);
     final body = createRigidBody(desc ?? RigidBodyDesc.fixed());
     createHeightfieldCollider(body, heights, nrows, ncols, scale);
     return body;
@@ -160,6 +161,7 @@ class RapierWorld {
 
   /// Adds a rigid body with a convex hull collider formed by [points].
   RigidBody addConvexHull({required Float32List points, RigidBodyDesc? desc, ColliderDesc? colliderDesc}) {
+    _validateConvexPoints(points);
     final body = createRigidBody(desc ?? RigidBodyDesc.dynamic());
     createConvexHullCollider(body, points, desc: colliderDesc);
     return body;
@@ -172,6 +174,7 @@ class RapierWorld {
     RigidBodyDesc? desc,
     ColliderDesc? colliderDesc,
   }) {
+    _validateConvexMesh(points, indices);
     final body = createRigidBody(desc ?? RigidBodyDesc.dynamic());
     createConvexMeshCollider(body, points, indices, desc: colliderDesc);
     return body;
@@ -195,6 +198,7 @@ class RapierWorld {
   }
 
   Collider createHeightfieldCollider(RigidBody body, Float32List heights, int nrows, int ncols, Vector3 scale) {
+    _validateHeightfield(heights, nrows, ncols);
     final handle = bindings.createHeightfieldCollider(
       _worldHandle,
       body.handle,
@@ -212,6 +216,7 @@ class RapierWorld {
 
   /// Creates a convex hull collider attached to [body] from flat [points] (`[x0, y0, z0, x1, y1, z1, ...]`).
   Collider createConvexHullCollider(RigidBody body, Float32List points, {ColliderDesc? desc}) {
+    _validateConvexPoints(points);
     final handle = bindings.createConvexHullCollider(_worldHandle, body.handle, points, desc: desc);
     if (handle == 0xFFFFFFFF) {
       throw StateError('Failed to compute convex hull from points.');
@@ -240,6 +245,7 @@ class RapierWorld {
     Uint32List indices, {
     ColliderDesc? desc,
   }) {
+    _validateConvexMesh(points, indices);
     final handle = bindings.createConvexMeshCollider(_worldHandle, body.handle, points, indices, desc: desc);
     if (handle == 0xFFFFFFFF) {
       throw StateError('Failed to create convex mesh collider from points and indices.');
@@ -265,6 +271,44 @@ class RapierWorld {
     }
     final flatIdx = Uint32List.fromList(indices);
     return createConvexMeshCollider(body, flatPts, flatIdx, desc: desc);
+  }
+
+
+  // The native side trusts these lengths (it reads nrows * ncols heights,
+  // numPoints * 3 coordinates), so reject mismatches here, before any
+  // native call. The add* helpers validate before creating their body so
+  // a rejected collider does not orphan a registered rigid body.
+  static void _validateHeightfield(Float32List heights, int nrows, int ncols) {
+    if (nrows < 2 || ncols < 2) {
+      throw ArgumentError('Heightfield needs at least 2 rows and 2 columns, got ${nrows}x$ncols.');
+    }
+    // Division form avoids overflow for absurd dimensions.
+    if (heights.length % ncols != 0 || heights.length ~/ ncols != nrows) {
+      throw ArgumentError('Heightfield heights length ${heights.length} does not match nrows * ncols ($nrows * $ncols).');
+    }
+  }
+
+  static int _validateConvexPoints(Float32List points) {
+    if (points.length % 3 != 0) {
+      throw ArgumentError('Convex points length ${points.length} is not a multiple of 3 (flat [x, y, z, ...]).');
+    }
+    final numPoints = points.length ~/ 3;
+    if (numPoints < 4) {
+      throw ArgumentError('Convex shape needs at least 4 points, got $numPoints.');
+    }
+    return numPoints;
+  }
+
+  static void _validateConvexMesh(Float32List points, Uint32List indices) {
+    final numPoints = _validateConvexPoints(points);
+    if (indices.isEmpty || indices.length % 3 != 0) {
+      throw ArgumentError('Convex mesh indices length ${indices.length} is not a non-zero multiple of 3 (flat triangles).');
+    }
+    for (final index in indices) {
+      if (index >= numPoints) {
+        throw ArgumentError('Convex mesh index $index is out of range for $numPoints points.');
+      }
+    }
   }
 
   //--------------------------
