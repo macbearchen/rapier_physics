@@ -1,6 +1,11 @@
 #!/bin/bash
 set -e
 
+# Remap local paths out of shipped binaries (no /Users/<name> in strings).
+export RUSTFLAGS="${RUSTFLAGS:+$RUSTFLAGS }--remap-path-prefix=$HOME=~ --remap-path-prefix=$(pwd)=."
+# NDK prebuilt host tag: ${NDK_HOST_TAG} on Intel, darwin-arm64 on Apple Silicon.
+NDK_HOST_TAG="darwin-$(uname -m | sed 's/arm64/arm64/;s/x86_64/x86_64/')"
+
 DIST=../../prebuilt
 DIST_ios=../../ios/rapier_physics
 DIST_macos=../../macos/rapier_physics
@@ -65,16 +70,16 @@ rustup target add aarch64-linux-android armv7-linux-androideabi x86_64-linux-and
 mkdir -p .cargo
 cat > .cargo/config.toml <<EOL
 [target.aarch64-linux-android]
-ar = "${ANDROID_NDK_HOME}/toolchains/llvm/prebuilt/darwin-x86_64/bin/aarch64-linux-android-ar"
-linker = "${ANDROID_NDK_HOME}/toolchains/llvm/prebuilt/darwin-x86_64/bin/aarch64-linux-android${ANDROID_API_LEVEL}-clang"
+ar = "${ANDROID_NDK_HOME}/toolchains/llvm/prebuilt/${NDK_HOST_TAG}/bin/aarch64-linux-android-ar"
+linker = "${ANDROID_NDK_HOME}/toolchains/llvm/prebuilt/${NDK_HOST_TAG}/bin/aarch64-linux-android${ANDROID_API_LEVEL}-clang"
 
 [target.armv7-linux-androideabi]
-ar = "${ANDROID_NDK_HOME}/toolchains/llvm/prebuilt/darwin-x86_64/bin/arm-linux-androideabi-ar"
-linker = "${ANDROID_NDK_HOME}/toolchains/llvm/prebuilt/darwin-x86_64/bin/armv7a-linux-androideabi${ANDROID_API_LEVEL}-clang"
+ar = "${ANDROID_NDK_HOME}/toolchains/llvm/prebuilt/${NDK_HOST_TAG}/bin/arm-linux-androideabi-ar"
+linker = "${ANDROID_NDK_HOME}/toolchains/llvm/prebuilt/${NDK_HOST_TAG}/bin/armv7a-linux-androideabi${ANDROID_API_LEVEL}-clang"
 
 [target.x86_64-linux-android]
-ar = "${ANDROID_NDK_HOME}/toolchains/llvm/prebuilt/darwin-x86_64/bin/x86_64-linux-android-ar"
-linker = "${ANDROID_NDK_HOME}/toolchains/llvm/prebuilt/darwin-x86_64/bin/x86_64-linux-android${ANDROID_API_LEVEL}-clang"
+ar = "${ANDROID_NDK_HOME}/toolchains/llvm/prebuilt/${NDK_HOST_TAG}/bin/x86_64-linux-android-ar"
+linker = "${ANDROID_NDK_HOME}/toolchains/llvm/prebuilt/${NDK_HOST_TAG}/bin/x86_64-linux-android${ANDROID_API_LEVEL}-clang"
 EOL
 
 cargo build --release --target aarch64-linux-android
