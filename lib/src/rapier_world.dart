@@ -1132,6 +1132,9 @@ class RapierWorld {
       ny,
       nz,
     );
+    if (handle == 0xFFFFFFFF) {
+      throw StateError('Failed to create soft body.');
+    }
     final softBody = SoftBody(handle, this);
     _softBodies.add(softBody);
     return softBody;
@@ -1152,6 +1155,9 @@ class RapierWorld {
       radius,
       subdivisions,
     );
+    if (handle == 0xFFFFFFFF) {
+      throw StateError('Failed to create soft body.');
+    }
     final softBody = SoftBody(handle, this);
     _softBodies.add(softBody);
     return softBody;
@@ -1180,6 +1186,9 @@ class RapierWorld {
       nu,
       nv,
     );
+    if (handle == 0xFFFFFFFF) {
+      throw StateError('Failed to create soft body.');
+    }
     final softBody = SoftBody(handle, this);
     _softBodies.add(softBody);
     return softBody;
