@@ -129,7 +129,7 @@ class KinematicCharacterController {
   /// Configures automatic stair-climbing.
   ///
   /// [maxHeight] — maximum step height the character can climb.
-  ///   Set to 0 or null to disable.
+  ///   Set to 0 (the default) to disable.
   /// [minWidth] — minimum step width required for climbing.
   /// [includeDynamicBodies] — whether dynamic (non-static) bodies count as steps.
   void setAutoStep({double maxHeight = 0.0, double minWidth = 0.1, bool includeDynamicBodies = false}) {
@@ -142,7 +142,12 @@ class KinematicCharacterController {
   // ==========================================
 
   /// Computes the collision-resolved movement for the character and applies
-  /// it to the rigid body's kinematic next position.
+  /// it by setting the rigid body's position directly (teleport).
+  ///
+  /// Note: this bypasses rapier's kinematic next-position mechanism, so the
+  /// body's velocity is not estimated from the movement — pushing dynamic
+  /// bodies and interpolation are weaker than with a true
+  /// `set_next_kinematic_position` integration.
   ///
   /// [desiredMovement] is the full movement this frame (e.g. velocity × dt).
   /// [dt] is the physics timestep.

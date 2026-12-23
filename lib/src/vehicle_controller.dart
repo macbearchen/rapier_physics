@@ -83,8 +83,10 @@ class WheelState {
 ///
 /// ## Typical usage
 /// ~~~dart
-/// final chassis = world.createRigidBody(RigidBodyDesc.dynamic()..setTranslation(0, 2, 0));
-/// chassis.createCollider(ColliderDesc.cuboid(1.0, 0.25, 2.0));
+/// final chassis = world.createRigidBody(
+///   RigidBodyDesc.dynamic()..position = Vector3(0, 2, 0),
+/// );
+/// world.createCollider(chassis, ColliderDesc.cuboid(1.0, 0.25, 2.0));
 ///
 /// // Y = up, Z = forward
 /// final vehicle = VehicleController.create(world, chassis, upAxis: 1, forwardAxis: 2);
@@ -105,7 +107,7 @@ class WheelState {
 ///
 /// for (var i = 0; i < vehicle.wheelCount; i++) {
 ///   final s = vehicle.wheelState(i);
-///   meshes[i].position = s.center;
+///   // position wheel mesh i at s.center
 /// }
 ///
 /// vehicle.dispose();
