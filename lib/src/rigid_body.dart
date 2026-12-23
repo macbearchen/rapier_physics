@@ -166,4 +166,47 @@ class RigidBody {
     _checkAlive();
     RapierWorld.bindings.setBodyAngularVelocity(world.worldHandle, handle, velocity.x, velocity.y, velocity.z);
   }
+
+  /// Current linear velocity.
+  Vector3 get linearVelocity {
+    _checkAlive();
+    return RapierWorld.bindings.getBodyLinearVelocity(world.worldHandle, handle);
+  }
+
+  /// Current angular velocity (radians/second, axis-angle vector).
+  Vector3 get angularVelocity {
+    _checkAlive();
+    return RapierWorld.bindings.getBodyAngularVelocity(world.worldHandle, handle);
+  }
+
+  /// Total mass from attached colliders. 0 for fixed/kinematic bodies
+  /// and dynamic bodies without colliders.
+  double get mass {
+    _checkAlive();
+    return RapierWorld.bindings.getBodyMass(world.worldHandle, handle);
+  }
+
+  /// Whether the body is currently sleeping (inactive at rest).
+  bool get isSleeping {
+    _checkAlive();
+    return RapierWorld.bindings.isBodySleeping(world.worldHandle, handle);
+  }
+
+  /// Position-based kinematic bodies only (no-op otherwise): sets where
+  /// the body moves to on the next step. Rapier estimates the velocity
+  /// from the movement, so the body pushes dynamic bodies correctly —
+  /// prefer this over [setPosition] for per-frame kinematic motion.
+  /// [position] still reports the pre-step position until stepped.
+  void setNextKinematicPosition(Vector3 position) {
+    _checkAlive();
+    RapierWorld.bindings
+        .setBodyNextKinematicTranslation(world.worldHandle, handle, position.x, position.y, position.z);
+  }
+
+  /// Rotation counterpart of [setNextKinematicPosition].
+  void setNextKinematicRotation(Quaternion rotation) {
+    _checkAlive();
+    RapierWorld.bindings
+        .setBodyNextKinematicRotation(world.worldHandle, handle, rotation.x, rotation.y, rotation.z, rotation.w);
+  }
 }

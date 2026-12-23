@@ -382,6 +382,37 @@ external void rapier_rigid_body_set_angular_velocity(
 );
 
 @JS()
+external JSNumber rapier_rigid_body_get_linear_velocity(JSNumber world, JSNumber handle);
+
+@JS()
+external JSNumber rapier_rigid_body_get_angular_velocity(JSNumber world, JSNumber handle);
+
+@JS()
+external JSNumber rapier_rigid_body_get_mass(JSNumber world, JSNumber handle);
+
+@JS()
+external JSBoolean rapier_rigid_body_is_sleeping(JSNumber world, JSNumber handle);
+
+@JS()
+external void rapier_rigid_body_set_next_kinematic_translation(
+  JSNumber world,
+  JSNumber handle,
+  JSNumber x,
+  JSNumber y,
+  JSNumber z,
+);
+
+@JS()
+external void rapier_rigid_body_set_next_kinematic_rotation(
+  JSNumber world,
+  JSNumber handle,
+  JSNumber x,
+  JSNumber y,
+  JSNumber z,
+  JSNumber w,
+);
+
+@JS()
 external void rapier_rigid_body_remove(JSNumber world, JSNumber handle);
 
 @JS()

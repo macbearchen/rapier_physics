@@ -354,10 +354,12 @@ mixin SceneQueryBindings on FfiBindingsBase {
     int excludeCollider,
     int excludeRigidBody,
   ) {
-    const maxCount = 128;
-    final buffer = calloc<Uint32>(maxCount);
+    // Native returns the total hit count even when the buffer is too
+    // small; grow and re-query so hits are never truncated.
+    var capacity = 128;
+    var buffer = calloc<Uint32>(capacity);
     try {
-      final count = _intersectionsWithPointNative(
+      var count = _intersectionsWithPointNative(
         Pointer<Void>.fromAddress(world),
         px,
         py,
@@ -365,13 +367,24 @@ mixin SceneQueryBindings on FfiBindingsBase {
         excludeCollider,
         excludeRigidBody,
         buffer,
-        maxCount,
+        capacity,
       );
-      final result = <int>[];
-      for (var i = 0; i < count && i < maxCount; i++) {
-        result.add(buffer[i]);
+      if (count > capacity) {
+        calloc.free(buffer);
+        capacity = count;
+        buffer = calloc<Uint32>(capacity);
+        count = _intersectionsWithPointNative(
+          Pointer<Void>.fromAddress(world),
+          px,
+          py,
+          pz,
+          excludeCollider,
+          excludeRigidBody,
+          buffer,
+          capacity,
+        );
       }
-      return result;
+      return [for (var i = 0; i < count && i < capacity; i++) buffer[i]];
     } finally {
       calloc.free(buffer);
     }

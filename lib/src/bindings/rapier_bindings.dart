@@ -49,6 +49,12 @@ abstract class RapierBindings {
 
   void setBodyLinearVelocity(int world, int handle, double x, double y, double z);
   void setBodyAngularVelocity(int world, int handle, double x, double y, double z);
+  Vector3 getBodyLinearVelocity(int world, int handle);
+  Vector3 getBodyAngularVelocity(int world, int handle);
+  double getBodyMass(int world, int handle);
+  bool isBodySleeping(int world, int handle);
+  void setBodyNextKinematicTranslation(int world, int handle, double x, double y, double z);
+  void setBodyNextKinematicRotation(int world, int handle, double x, double y, double z, double w);
 
   // ==========================================
   // Collider
