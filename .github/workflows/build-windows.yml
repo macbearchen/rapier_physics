@@ -3,7 +3,7 @@ name: Build Windows DLL
 on:
   workflow_dispatch:
   push:
-    branches: [ develop, main ]
+    branches: [ develop ]
     paths:
       - 'native/rapier_ffi/**'
       - 'lib/**'
