@@ -13,7 +13,12 @@ let query_list_buffer_ptr = 0;
 
 let rapier_init_promise = null;
 
-window.rapier_init = function () {
+// wasmSource (optional): WASM bytes (ArrayBuffer / Uint8Array, e.g. loaded
+// from Flutter package assets by the Dart bindings for zero-setup web), or a
+// URL string to fetch. Omitted: fetch 'rapier_ffi.wasm' relative to the page
+// (manual setup, files next to index.html). The first call wins; later calls
+// share the memoized load and ignore their argument.
+window.rapier_init = function (wasmSource) {
     if (rapier_exports) {
         // Already initialized — skip re-loading WASM to avoid replacing the live
         // module instance (which would cause "unreachable" errors from stale handles).
@@ -24,16 +29,22 @@ window.rapier_init = function () {
         // initializing in parallel) share one fetch/instantiate instead of the
         // second instance overwriting rapier_exports under the first's handles.
         rapier_init_promise = (async () => {
-            const response = await fetch('rapier_ffi.wasm');
-            if (!response.ok) {
-                throw new Error(
-                    `Failed to load rapier_ffi.wasm: HTTP ${response.status} ${response.statusText} ` +
-                    `(${response.url}). The file must sit next to index.html — see the ` +
-                    `"Web Setup" section of the rapier_physics README, and check the ` +
-                    `<base href> if the app is served from a sub-path.`
-                );
+            let buffer;
+            if (wasmSource instanceof ArrayBuffer || ArrayBuffer.isView(wasmSource)) {
+                buffer = wasmSource;
+            } else {
+                const url = typeof wasmSource === 'string' ? wasmSource : 'rapier_ffi.wasm';
+                const response = await fetch(url);
+                if (!response.ok) {
+                    throw new Error(
+                        `Failed to load rapier_ffi.wasm: HTTP ${response.status} ${response.statusText} ` +
+                        `(${response.url}). The file must sit next to index.html — see the ` +
+                        `"Web Setup" section of the rapier_physics README, and check the ` +
+                        `<base href> if the app is served from a sub-path.`
+                    );
+                }
+                buffer = await response.arrayBuffer();
             }
-            const buffer = await response.arrayBuffer();
             const { instance } = await WebAssembly.instantiate(buffer, {});
             rapier_exports = instance.exports;
             console.log("Rapier WASM loaded", rapier_exports);

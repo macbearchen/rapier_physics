@@ -2,8 +2,15 @@
 
 import 'dart:js_interop';
 
+/// [wasmSource]: optional WASM bytes (JSUint8Array) or URL; omitted fetches
+/// 'rapier_ffi.wasm' relative to the page (manual setup).
 @JS()
-external JSPromise rapier_init();
+external JSPromise rapier_init([JSAny? wasmSource]);
+
+/// Indirect (global-scope) eval, used to load rapier.js from package assets
+/// when no script tag defined the rapier_* globals (zero-setup web).
+@JS('eval')
+external JSAny? jsEval(JSString code);
 
 /// The `rapier_init` global itself, or null when rapier.js was not loaded
 /// (missing script tag) — lets callers fail with a clear error instead of
