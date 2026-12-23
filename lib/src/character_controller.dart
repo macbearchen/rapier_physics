@@ -82,6 +82,9 @@ class KinematicCharacterController {
     world.checkAliveEpoch(body.epoch);
     world.checkAliveEpoch(collider.epoch);
     final handle = RapierWorld.bindings.createCharacterController(offset);
+    if (handle == 0) {
+      throw StateError('Failed to create character controller.');
+    }
     final controller = KinematicCharacterController._(handle, world, body, collider);
     world.registerCharacterController(controller);
     return controller;

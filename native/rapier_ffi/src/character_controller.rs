@@ -12,6 +12,7 @@ pub struct CharacterController {
 
 #[no_mangle]
 pub extern "C" fn rapier_character_controller_create(offset: f32) -> *mut CharacterController {
+    crate::ffi_guard!(std::ptr::null_mut(), {
     let mut controller = KinematicCharacterController::default();
     controller.offset = CharacterLength::Absolute(offset);
     // Slide along slopes instead of stopping
@@ -23,31 +24,40 @@ pub extern "C" fn rapier_character_controller_create(offset: f32) -> *mut Charac
         on_ceiling: false,
     };
     Box::into_raw(Box::new(ctrl))
+    })
 }
 
 #[no_mangle]
 pub extern "C" fn rapier_character_controller_destroy(ctrl: *mut CharacterController) {
+    crate::ffi_guard!([ctrl], (), {
     if !ctrl.is_null() {
         unsafe { drop(Box::from_raw(ctrl)) };
     }
+    })
 }
 
 #[no_mangle]
 pub extern "C" fn rapier_character_controller_set_up(ctrl: *mut CharacterController, x: f32, y: f32, z: f32) {
+    crate::ffi_guard!([ctrl], (), {
     let ctrl = unsafe { &mut *ctrl };
     ctrl.controller.up = Vector::new(x, y, z).normalize().into();
+    })
 }
 
 #[no_mangle]
 pub extern "C" fn rapier_character_controller_set_max_slope(ctrl: *mut CharacterController, angle_radians: f32) {
+    crate::ffi_guard!([ctrl], (), {
     let ctrl = unsafe { &mut *ctrl };
     ctrl.controller.max_slope_climb_angle = angle_radians;
+    })
 }
 
 #[no_mangle]
 pub extern "C" fn rapier_character_controller_set_min_slope(ctrl: *mut CharacterController, angle_radians: f32) {
+    crate::ffi_guard!([ctrl], (), {
     let ctrl = unsafe { &mut *ctrl };
     ctrl.controller.min_slope_slide_angle = angle_radians;
+    })
 }
 
 #[no_mangle]
@@ -56,12 +66,14 @@ pub extern "C" fn rapier_character_controller_set_snap_to_ground(
     distance: f32,
     enabled: bool,
 ) {
+    crate::ffi_guard!([ctrl], (), {
     let ctrl = unsafe { &mut *ctrl };
     if enabled {
         ctrl.controller.snap_to_ground = Some(CharacterLength::Absolute(distance));
     } else {
         ctrl.controller.snap_to_ground = None;
     }
+    })
 }
 
 #[no_mangle]
@@ -71,6 +83,7 @@ pub extern "C" fn rapier_character_controller_set_autostep(
     min_width: f32,
     include_dynamic_bodies: bool,
 ) {
+    crate::ffi_guard!([ctrl], (), {
     let ctrl = unsafe { &mut *ctrl };
     if max_height > 0.0 {
         ctrl.controller.autostep = Some(CharacterAutostep {
@@ -81,6 +94,7 @@ pub extern "C" fn rapier_character_controller_set_autostep(
     } else {
         ctrl.controller.autostep = None;
     }
+    })
 }
 
 /// Compute the corrected movement for a kinematic character.
@@ -103,6 +117,7 @@ pub extern "C" fn rapier_character_controller_move(
     dz: f32,
     dt: f32,
 ) -> Vec3 {
+    crate::ffi_guard!([world, ctrl], Vec3 { x: 0.0, y: 0.0, z: 0.0 }, {
     let world = unsafe { &mut *world };
     let ctrl = unsafe { &mut *ctrl };
 
@@ -187,19 +202,26 @@ pub extern "C" fn rapier_character_controller_move(
         y: result.translation.y,
         z: result.translation.z,
     }
+    })
 }
 
 #[no_mangle]
 pub extern "C" fn rapier_character_controller_is_grounded(ctrl: *mut CharacterController) -> bool {
+    crate::ffi_guard!([ctrl], false, {
     unsafe { (*ctrl).grounded }
+    })
 }
 
 #[no_mangle]
 pub extern "C" fn rapier_character_controller_is_on_wall(ctrl: *mut CharacterController) -> bool {
+    crate::ffi_guard!([ctrl], false, {
     unsafe { (*ctrl).on_wall }
+    })
 }
 
 #[no_mangle]
 pub extern "C" fn rapier_character_controller_is_on_ceiling(ctrl: *mut CharacterController) -> bool {
+    crate::ffi_guard!([ctrl], false, {
     unsafe { (*ctrl).on_ceiling }
+    })
 }

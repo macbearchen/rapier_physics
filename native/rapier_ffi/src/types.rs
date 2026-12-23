@@ -177,3 +177,40 @@ pub struct PointProjectionC {
 
 
 
+
+/// Guard for every `extern "C"` entry point: null-checks the listed
+/// pointer arguments and wraps the body in `catch_unwind`, returning the
+/// given default (invalid-handle sentinel / zero / false / null / no-hit)
+/// instead of letting a panic unwind across the FFI boundary and abort
+/// the host app.
+///
+/// On wasm32 there is no unwinding without exception-handling support
+/// (the shipped WASM is built for plain `wasm32-unknown-unknown`), so the
+/// body runs directly there; the null checks still apply. A panic on
+/// wasm therefore still traps, as before.
+///
+/// Note: this cannot detect a dangling non-null pointer. Destroying the
+/// same world/controller twice, or using one after destroy, remains
+/// caller error (the Dart lifecycle guards prevent it via the public
+/// API); there is deliberately no global registry of live pointers.
+#[macro_export]
+macro_rules! ffi_guard {
+    ([$($ptr:expr),+ $(,)?], $default:expr, $body:block) => {{
+        if $($ptr.is_null())||+ {
+            $default
+        } else {
+            $crate::ffi_guard!($default, $body)
+        }
+    }};
+    ($default:expr, $body:block) => {{
+        #[cfg(not(target_arch = "wasm32"))]
+        {
+            std::panic::catch_unwind(std::panic::AssertUnwindSafe(move || $body))
+                .unwrap_or($default)
+        }
+        #[cfg(target_arch = "wasm32")]
+        {
+            $body
+        }
+    }};
+}

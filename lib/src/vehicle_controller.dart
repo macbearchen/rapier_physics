@@ -141,7 +141,16 @@ class VehicleController {
       throw StateError('Vehicle chassis belongs to a different RapierWorld.');
     }
     world.checkAliveEpoch(chassis.epoch);
+    if (upAxis < 0 || upAxis > 2 || forwardAxis < 0 || forwardAxis > 2 || upAxis == forwardAxis) {
+      throw ArgumentError(
+        'upAxis and forwardAxis must be distinct axis indices in 0..2 '
+        '(got upAxis=$upAxis, forwardAxis=$forwardAxis).',
+      );
+    }
     final handle = RapierWorld.bindings.createVehicle(chassis.handle, upAxis, forwardAxis);
+    if (handle == 0) {
+      throw StateError('Failed to create vehicle controller.');
+    }
     final controller = VehicleController._(handle, world, chassis);
     world.registerVehicleController(controller);
     return controller;

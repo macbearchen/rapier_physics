@@ -4,6 +4,7 @@ use std::os::raw::c_char;
 
 #[no_mangle]
 pub extern "C" fn rapier_version() -> *const c_char {
+    crate::ffi_guard!(std::ptr::null(), {
     use std::sync::OnceLock;
     static VERSION_CSTR: OnceLock<std::ffi::CString> = OnceLock::new();
     VERSION_CSTR
@@ -12,10 +13,12 @@ pub extern "C" fn rapier_version() -> *const c_char {
             std::ffi::CString::new(version_str).unwrap()
         })
         .as_ptr()
+    })
 }
 
 #[no_mangle]
 pub extern "C" fn rapier_world_create() -> *mut RapierWorld {
+    crate::ffi_guard!(std::ptr::null_mut(), {
     let world = RapierWorld {
         gravity: Vector::new(0.0, -9.81, 0.0),
         pipeline: PhysicsPipeline::new(),
@@ -43,25 +46,31 @@ pub extern "C" fn rapier_world_create() -> *mut RapierWorld {
     };
 
     Box::into_raw(Box::new(world))
+    })
 }
 
 #[no_mangle]
 pub extern "C" fn rapier_world_destroy(world: *mut RapierWorld) {
+    crate::ffi_guard!([world], (), {
     if !world.is_null() {
         unsafe {
             drop(Box::from_raw(world));
         }
     }
+    })
 }
 
 #[no_mangle]
 pub extern "C" fn rapier_world_set_gravity(world: *mut RapierWorld, x: f32, y: f32, z: f32) {
+    crate::ffi_guard!([world], (), {
     let world = unsafe { &mut *world };
     world.gravity = Vector::new(x, y, z);
+    })
 }
 
 #[no_mangle]
 pub extern "C" fn rapier_world_step(world: *mut RapierWorld) {
+    crate::ffi_guard!([world], (), {
     let world = unsafe { &mut *world };
 
     world.pipeline.step(
@@ -79,16 +88,21 @@ pub extern "C" fn rapier_world_step(world: *mut RapierWorld) {
         &(),
         &(),
     );
+    })
 }
 
 #[no_mangle]
 pub extern "C" fn rapier_world_get_timestep(world: *mut RapierWorld) -> f32 {
+    crate::ffi_guard!([world], 0.0, {
     let world = unsafe { &mut *world };
     world.integration_parameters.dt
+    })
 }
 
 #[no_mangle]
 pub extern "C" fn rapier_world_set_timestep(world: *mut RapierWorld, dt: f32) {
+    crate::ffi_guard!([world], (), {
     let world = unsafe { &mut *world };
     world.integration_parameters.dt = dt;
+    })
 }

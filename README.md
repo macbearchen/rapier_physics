@@ -104,6 +104,10 @@ libraries are bundled with the plugin.
 
 Initialize the `RapierWorld` and start simulating:
 
+> **Threading:** a `RapierWorld` (and its bodies, colliders, joints, and
+> controllers) must be used from a single isolate. Handles are not
+> thread-safe and must not be shared across isolates.
+
 ```dart
 import 'package:rapier_physics/rapier_physics.dart';
 

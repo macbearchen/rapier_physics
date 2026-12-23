@@ -183,3 +183,89 @@ mod handle_generation_tests {
         rapier_world_destroy(world);
     }
 }
+
+#[cfg(test)]
+mod ffi_guard_tests {
+    use super::*;
+    use std::ptr;
+
+    #[test]
+    fn null_pointers_return_defaults() {
+        let null_world: *mut RapierWorld = ptr::null_mut();
+        // Creators -> invalid-handle sentinel.
+        assert_eq!(rapier_rigid_body_create(null_world, 0.0, 0.0, 0.0, 1), u32::MAX);
+        assert_eq!(rapier_soft_body_create_cuboid(null_world, 0.0, 0.0, 0.0, 1.0, 1.0, 1.0, 2, 2, 2), u32::MAX);
+        // Getters -> existing invalid-handle defaults.
+        assert_eq!(rapier_collider_get_friction(null_world, 1), 0.0);
+        let pos = rapier_rigid_body_get_position(null_world, 1);
+        assert_eq!((pos.x, pos.y, pos.z), (0.0, 0.0, 0.0));
+        let hit = rapier_world_cast_ray(null_world, 0.0, 0.0, 0.0, 0.0, -1.0, 0.0, 10.0, true, u32::MAX, u32::MAX);
+        assert!(!hit.hit);
+        assert_eq!(rapier_world_intersection_with_shape(
+            null_world, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0, ptr::null(), u32::MAX, u32::MAX,
+        ), u32::MAX);
+        // Void entry points are no-ops, destroys included.
+        rapier_world_step(null_world);
+        rapier_world_destroy(null_world);
+        rapier_vehicle_destroy(ptr::null_mut());
+        rapier_character_controller_destroy(ptr::null_mut());
+        assert!(!rapier_character_controller_is_grounded(ptr::null_mut()));
+        assert_eq!(rapier_vehicle_wheel_count(ptr::null()), 0);
+        assert_eq!(rapier_vehicle_wheel_ground_object(ptr::null(), 0), u32::MAX);
+        // Memory: invalid/zero sizes -> null, free of null is a no-op.
+        assert!(rapier_malloc(0).is_null());
+        assert!(rapier_malloc(usize::MAX).is_null());
+        rapier_free(ptr::null_mut(), 16);
+        let p = rapier_malloc(64);
+        assert!(!p.is_null());
+        rapier_free(p, 64);
+    }
+
+    #[test]
+    fn vehicle_axes_validated() {
+        assert!(rapier_vehicle_create(1, 3, 2).is_null());
+        assert!(rapier_vehicle_create(1, 1, 99).is_null());
+        assert!(rapier_vehicle_create(1, 1, 1).is_null());
+        let vehicle = rapier_vehicle_create(1, 1, 2);
+        assert!(!vehicle.is_null());
+        rapier_vehicle_destroy(vehicle);
+    }
+
+    #[test]
+    fn heightfield_and_convex_checked_mul() {
+        let world = rapier_world_create();
+        let body = rapier_rigid_body_create(world, 0.0, 0.0, 0.0, 0);
+        let heights = [0.0f32; 4];
+        // nrows*ncols overflows usize: rejected before any slice is built.
+        assert_eq!(
+            rapier_collider_create_heightfield(
+                world, body, heights.as_ptr(), usize::MAX / 2 + 1, 4, 1.0, 1.0, 1.0,
+            ),
+            u32::MAX
+        );
+        // Null heights pointer.
+        assert_eq!(
+            rapier_collider_create_heightfield(
+                world, body, ptr::null(), 2, 2, 1.0, 1.0, 1.0,
+            ),
+            u32::MAX
+        );
+        // num_points*3 overflows.
+        let pts = [0.0f32; 12];
+        assert_eq!(
+            rapier_collider_create_convex_hull(
+                world, body, pts.as_ptr(), usize::MAX / 2, ptr::null(),
+            ),
+            u32::MAX
+        );
+        // Zero joint axis rejected.
+        let body2 = rapier_rigid_body_create(world, 1.0, 0.0, 0.0, 0);
+        assert_eq!(
+            rapier_joint_create_revolute(
+                world, body, body2, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
+            ),
+            u32::MAX
+        );
+        rapier_world_destroy(world);
+    }
+}
