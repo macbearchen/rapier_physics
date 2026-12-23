@@ -12,23 +12,63 @@ class RapierBindingsImpl extends RapierBindings {
   // ==========================================
 
   static bool _initialized = false;
+  static Future<void>? _initFuture;
 
   @override
-  Future<void> init() async {
-    if (_initialized) return;
-    await web_ffi.rapier_init().toDart;
-    _initialized = true;
+  Future<void> init() {
+    if (_initialized) return Future.value();
+    // Memoize the in-flight load: concurrent init() calls (e.g. two worlds
+    // initializing in parallel) share one WASM instantiation instead of the
+    // second overwriting the live instance under the first world's handles.
+    return _initFuture ??= _loadWasm();
+  }
+
+  Future<void> _loadWasm() async {
+    try {
+      if (web_ffi.rapierInitGlobal == null) {
+        throw StateError(
+          'rapier.js is not loaded (window.rapier_init is undefined). '
+          'Copy rapier.js and rapier_ffi.wasm into your app\'s web/ directory '
+          'and load rapier.js before flutter_bootstrap.js — see the '
+          '"Web Setup" section of the rapier_physics README.',
+        );
+      }
+      await web_ffi.rapier_init().toDart;
+      _initialized = true;
+    } catch (error) {
+      // Clear the memoized future so a later init() can retry.
+      _initFuture = null;
+      if (error is StateError) rethrow;
+      throw StateError('Failed to initialize Rapier WASM: $error');
+    }
+  }
+
+  /// Guard for entry points reachable before [init] completes (the world
+  /// API is already covered by RapierWorld's lifecycle checks, which only
+  /// pass after init; [getVersion] and direct bindings use are not).
+  static void _checkInitialized() {
+    if (!_initialized) {
+      throw StateError(
+        'Rapier WASM is not initialized. Await RapierWorld.init() before use.',
+      );
+    }
   }
 
   @override
-  String getVersion() => web_ffi.rapier_version().toDart;
+  String getVersion() {
+    _checkInitialized();
+    return web_ffi.rapier_version().toDart;
+  }
 
   // ==========================================
   // World
   // ==========================================
 
   @override
-  int createWorld() => web_ffi.rapier_world_create().toDartInt;
+  int createWorld() {
+    _checkInitialized();
+    return web_ffi.rapier_world_create().toDartInt;
+  }
 
   @override
   void setGravity(int world, double x, double y, double z) =>
@@ -608,7 +648,10 @@ class RapierBindingsImpl extends RapierBindings {
   // ==========================================
 
   @override
-  int createCharacterController(double offset) => web_ffi.rapier_character_controller_create(offset.toJS).toDartInt;
+  int createCharacterController(double offset) {
+    _checkInitialized();
+    return web_ffi.rapier_character_controller_create(offset.toJS).toDartInt;
+  }
 
   @override
   void destroyCharacterController(int ctrl) => web_ffi.rapier_character_controller_destroy(ctrl.toJS);
@@ -665,8 +708,10 @@ class RapierBindingsImpl extends RapierBindings {
   // ==========================================
 
   @override
-  int createVehicle(int chassisHandle, int upAxis, int forwardAxis) =>
-      web_ffi.rapier_vehicle_create(chassisHandle.toJS, upAxis.toJS, forwardAxis.toJS).toDartInt;
+  int createVehicle(int chassisHandle, int upAxis, int forwardAxis) {
+    _checkInitialized();
+    return web_ffi.rapier_vehicle_create(chassisHandle.toJS, upAxis.toJS, forwardAxis.toJS).toDartInt;
+  }
 
   @override
   void destroyVehicle(int vehicle) => web_ffi.rapier_vehicle_destroy(vehicle.toJS);

@@ -3,6 +3,7 @@
 // ignore_for_file: non_constant_identifier_names
 
 dynamic rapier_init() => throw UnsupportedError('Web only');
+dynamic get rapierInitGlobal => null;
 dynamic rapier_version() => throw UnsupportedError('Web only');
 dynamic rapier_world_create() => throw UnsupportedError('Web only');
 void rapier_world_destroy(dynamic world) => throw UnsupportedError('Web only');
