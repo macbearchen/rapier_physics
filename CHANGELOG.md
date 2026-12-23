@@ -2,6 +2,16 @@
 
 🌐 **Language / 語言**：**English** | [繁體中文](CHANGELOG_zh.md)
 
+## 0.8.0
+- **Correctness hardening** (full code review, 17 PRs): generational handles — remove+recreate churn no longer silently kills new bodies/colliders/joints/soft bodies; heightfield/convex inputs validated in Dart (`ArgumentError`) and Rust (`checked_mul`); soft-body FFI ABI fixed on 32-bit Android; all 100+ FFI entry points null-checked and panic-contained (`catch_unwind`, sentinel defaults).
+- **Lifecycle safety**: use-before-init/after-destroy, double `init()`, cross-world and stale-epoch objects now throw `StateError` instead of crashing or silently no-opping; controllers/soft bodies registered and cleaned up by `destroy()`; `removeSoftBody()` added; `groundBody` protected.
+- **Identity**: value equality (`==`/`hashCode` on world+epoch+handle) for `RigidBody`/`Collider`/`Joint`/`SoftBody`; `getJointByHandle`/`getSoftBodyByHandle` lookup APIs; O(1) handle registries; query hits on untracked colliders returned instead of masked to `null`.
+- **New API**: `RigidBody.linearVelocity`/`angularVelocity`/`mass`/`isSleeping` getters; `setNextKinematicPosition`/`setNextKinematicRotation`; `RigidBody.canSleep` now actually applied; `createCollider` returns the actual subclass with recoverable dimensions (incl. `ConvexHullCollider`/`ConvexMeshCollider`); tracking lists unmodifiable; `add*` helpers transactional.
+- **Web zero-setup**: `rapier.js` + `rapier_ffi.wasm` ship as package assets and auto-load — no manual copy or script tag (manual setup still supported as override, e.g. strict CSP); concurrent `init()` memoized with descriptive load errors; `intersectionsWithPoint` no longer capped at 128.
+- **Breaking/behavior changes**: invalid inputs that silently fell back (unknown shape/body types, unsupported query shapes, bad vehicle axes, degenerate heightfield/convex) now throw; Android package id renamed to `io.github.macbearchen.rapier_physics`; macOS minimum raised to 10.15 (matching SwiftPM); privacy manifests wired into CocoaPods + SwiftPM.
+- **Packaging/CI**: stale binaries and template leftovers removed, `strip = "debuginfo"` + path remapping, version strings aligned; CI verifies cargo tests, analyze, Dart tests, binary versions, publish dry-run, and example web/Android builds.
+- **Rebuilt Native & Web Binaries**: rebuilt prebuilt libraries for macOS, iOS, Android, Windows, and Web. *(fill in at release)*
+
 ## 0.7.0
 #### 2026-12-12
 - **SoftBody & Cloth Simulation**: Added `SoftBody` support powered by Rapier's XPBD / FEM soft-body solver across Rust FFI (iOS, macOS, Android, Windows) and WebAssembly (`dart:js_interop` & `rapier.js`):
