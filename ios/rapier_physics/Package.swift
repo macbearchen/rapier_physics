@@ -21,6 +21,9 @@ let package = Package(
                 "rapier_ffi",
                 .product(name: "FlutterFramework", package: "FlutterFramework")
             ],
+            resources: [
+                .process("PrivacyInfo.xcprivacy")
+            ],
             linkerSettings: [
                 // Rapier (Rust) links against the C++ standard library
                 .linkedLibrary("c++"),
