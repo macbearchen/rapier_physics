@@ -1,5 +1,7 @@
+import 'dart:convert';
 import 'dart:js_interop';
 import 'dart:typed_data';
+import 'package:flutter/services.dart' show rootBundle;
 import 'package:vector_math/vector_math.dart';
 import '../rigid_body_desc.dart';
 import '../collider_desc.dart';
@@ -25,15 +27,38 @@ class RapierBindingsImpl extends RapierBindings {
 
   Future<void> _loadWasm() async {
     try {
-      if (web_ffi.rapierInitGlobal == null) {
-        throw StateError(
-          'rapier.js is not loaded (window.rapier_init is undefined). '
-          'Copy rapier.js and rapier_ffi.wasm into your app\'s web/ directory '
-          'and load rapier.js before flutter_bootstrap.js — see the '
-          '"Web Setup" section of the rapier_physics README.',
+      if (web_ffi.rapierInitGlobal != null) {
+        // Manual setup: rapier.js already loaded via script tag; it fetches
+        // rapier_ffi.wasm relative to the page, as before.
+        await web_ffi.rapier_init().toDart;
+      } else {
+        // Zero setup: load rapier.js + rapier_ffi.wasm from the package
+        // assets bundled with the app, evaluate the JS glue, and hand the
+        // WASM bytes to rapier_init directly (no page-relative fetch).
+        final jsData = await rootBundle.load(
+          'packages/rapier_physics/web/rapier.js',
         );
+        final jsSource = utf8.decode(
+          jsData.buffer.asUint8List(jsData.offsetInBytes, jsData.lengthInBytes),
+        );
+        web_ffi.jsEval(jsSource.toJS);
+        if (web_ffi.rapierInitGlobal == null) {
+          throw StateError(
+            'Evaluating the bundled rapier.js did not define '
+            'window.rapier_init. If your Content-Security-Policy blocks '
+            'eval, use the manual setup in the "Web Setup" section of the '
+            'rapier_physics README.',
+          );
+        }
+        final wasmData = await rootBundle.load(
+          'packages/rapier_physics/web/rapier_ffi.wasm',
+        );
+        final wasmBytes = wasmData.buffer.asUint8List(
+          wasmData.offsetInBytes,
+          wasmData.lengthInBytes,
+        );
+        await web_ffi.rapier_init(wasmBytes.toJS).toDart;
       }
-      await web_ffi.rapier_init().toDart;
       _initialized = true;
     } catch (error) {
       // Clear the memoized future so a later init() can retry.
