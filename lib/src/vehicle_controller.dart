@@ -83,8 +83,10 @@ class WheelState {
 ///
 /// ## Typical usage
 /// ~~~dart
-/// final chassis = world.createRigidBody(RigidBodyDesc.dynamic()..setTranslation(0, 2, 0));
-/// chassis.createCollider(ColliderDesc.cuboid(1.0, 0.25, 2.0));
+/// final chassis = world.createRigidBody(
+///   RigidBodyDesc.dynamic()..position = Vector3(0, 2, 0),
+/// );
+/// world.createCollider(chassis, ColliderDesc.cuboid(1.0, 0.25, 2.0));
 ///
 /// // Y = up, Z = forward
 /// final vehicle = VehicleController.create(world, chassis, upAxis: 1, forwardAxis: 2);
@@ -105,7 +107,7 @@ class WheelState {
 ///
 /// for (var i = 0; i < vehicle.wheelCount; i++) {
 ///   final s = vehicle.wheelState(i);
-///   meshes[i].position = s.center;
+///   // position wheel mesh i at s.center
 /// }
 ///
 /// vehicle.dispose();
@@ -139,7 +141,16 @@ class VehicleController {
       throw StateError('Vehicle chassis belongs to a different RapierWorld.');
     }
     world.checkAliveEpoch(chassis.epoch);
+    if (upAxis < 0 || upAxis > 2 || forwardAxis < 0 || forwardAxis > 2 || upAxis == forwardAxis) {
+      throw ArgumentError(
+        'upAxis and forwardAxis must be distinct axis indices in 0..2 '
+        '(got upAxis=$upAxis, forwardAxis=$forwardAxis).',
+      );
+    }
     final handle = RapierWorld.bindings.createVehicle(chassis.handle, upAxis, forwardAxis);
+    if (handle == 0) {
+      throw StateError('Failed to create vehicle controller.');
+    }
     final controller = VehicleController._(handle, world, chassis);
     world.registerVehicleController(controller);
     return controller;
@@ -196,24 +207,41 @@ class VehicleController {
     return RapierWorld.bindings.vehicleWheelCount(_handle);
   }
 
+  /// Throws [ArgumentError] if [wheelIndex] does not name an attached
+  /// wheel, instead of letting the native side silently ignore (inputs)
+  /// or read back defaults (state) for an out-of-range index.
+  void _checkWheelIndex(int wheelIndex) {
+    final count = wheelCount;
+    if (wheelIndex < 0 || wheelIndex >= count) {
+      throw ArgumentError.value(
+        wheelIndex,
+        'wheelIndex',
+        'vehicle has $count wheel(s); valid indices are 0..${count - 1}',
+      );
+    }
+  }
+
   // ============================================================
   // Per-wheel inputs  (set before calling update() each frame)
   // ============================================================
 
   /// Sets the steering angle (radians) on [wheelIndex].
   void setSteering(int wheelIndex, double radians) {
-      _checkAlive();
-      RapierWorld.bindings.setVehicleSteering(_handle, wheelIndex, radians);
+    _checkWheelIndex(wheelIndex);
+    RapierWorld.bindings.setVehicleSteering(_handle, wheelIndex, radians);
   }
 
   /// Sets the engine force (N) on [wheelIndex]. Positive = forwards.
   void setEngineForce(int wheelIndex, double force) {
-      _checkAlive();
-      RapierWorld.bindings.setVehicleEngineForce(_handle, wheelIndex, force);
+    _checkWheelIndex(wheelIndex);
+    RapierWorld.bindings.setVehicleEngineForce(_handle, wheelIndex, force);
   }
 
   /// Sets the brake force (N) on [wheelIndex].
-  void setBrake(int wheelIndex, double brake) => RapierWorld.bindings.setVehicleBrake(_handle, wheelIndex, brake);
+  void setBrake(int wheelIndex, double brake) {
+    _checkWheelIndex(wheelIndex);
+    RapierWorld.bindings.setVehicleBrake(_handle, wheelIndex, brake);
+  }
 
   // ============================================================
   // Simulation step
@@ -242,7 +270,7 @@ class VehicleController {
 
   /// Full physics state of wheel [wheelIndex] after the last [update].
   WheelState wheelState(int wheelIndex) {
-    _checkAlive();
+    _checkWheelIndex(wheelIndex);
     return WheelState(
       rotation: RapierWorld.bindings.vehicleWheelRotation(_handle, wheelIndex),
       steering: RapierWorld.bindings.vehicleWheelSteering(_handle, wheelIndex),
@@ -257,13 +285,13 @@ class VehicleController {
 
   /// World-space centre of wheel [wheelIndex].
   Vector3 wheelCenter(int wheelIndex) {
-    _checkAlive();
+    _checkWheelIndex(wheelIndex);
     return RapierWorld.bindings.vehicleWheelCenter(_handle, wheelIndex);
   }
 
   /// Whether wheel [wheelIndex] is touching the ground.
   bool wheelIsInContact(int wheelIndex) {
-    _checkAlive();
+    _checkWheelIndex(wheelIndex);
     return RapierWorld.bindings.vehicleWheelIsInContact(_handle, wheelIndex);
   }
 

@@ -23,3 +23,5 @@ Thumbs.db
 
 # CI / GitHub workflows
 .github/
+# Local analysis / tooling output
+analyze_output.txt

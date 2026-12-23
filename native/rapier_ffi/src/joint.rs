@@ -34,6 +34,7 @@ pub extern "C" fn rapier_joint_create_fixed(
     r2z: f32,
     r2w: f32,
 ) -> u32 {
+    crate::ffi_guard!([world], u32::MAX, {
     let world = unsafe { &mut *world };
     let (Some(b1), Some(b2)) = (
         world.body_handles.resolve(body1),
@@ -60,6 +61,7 @@ pub extern "C" fn rapier_joint_create_fixed(
 
     let handle = world.impulse_joints.insert(b1, b2, joint, true);
     world.joint_handles.register(handle, handle.into_raw_parts())
+    })
 }
 
 #[no_mangle]
@@ -74,6 +76,7 @@ pub extern "C" fn rapier_joint_create_spherical(
     a2y: f32,
     a2z: f32,
 ) -> u32 {
+    crate::ffi_guard!([world], u32::MAX, {
     let world = unsafe { &mut *world };
     let (Some(b1), Some(b2)) = (
         world.body_handles.resolve(body1),
@@ -88,6 +91,7 @@ pub extern "C" fn rapier_joint_create_spherical(
 
     let handle = world.impulse_joints.insert(b1, b2, joint, true);
     world.joint_handles.register(handle, handle.into_raw_parts())
+    })
 }
 
 #[no_mangle]
@@ -105,6 +109,7 @@ pub extern "C" fn rapier_joint_create_revolute(
     a2y: f32,
     a2z: f32,
 ) -> u32 {
+    crate::ffi_guard!([world], u32::MAX, {
     let world = unsafe { &mut *world };
     let (Some(b1), Some(b2)) = (
         world.body_handles.resolve(body1),
@@ -113,12 +118,17 @@ pub extern "C" fn rapier_joint_create_revolute(
         return u32::MAX;
     };
 
+    // Zero axis cannot be normalized into a joint frame.
+    if vx == 0.0 && vy == 0.0 && vz == 0.0 {
+        return u32::MAX;
+    }
     let joint = RevoluteJointBuilder::new(Vector::new(vx, vy, vz))
         .local_anchor1(Vector::new(a1x, a1y, a1z))
         .local_anchor2(Vector::new(a2x, a2y, a2z));
 
     let handle = world.impulse_joints.insert(b1, b2, joint, true);
     world.joint_handles.register(handle, handle.into_raw_parts())
+    })
 }
 
 #[no_mangle]
@@ -136,6 +146,7 @@ pub extern "C" fn rapier_joint_create_prismatic(
     a2y: f32,
     a2z: f32,
 ) -> u32 {
+    crate::ffi_guard!([world], u32::MAX, {
     let world = unsafe { &mut *world };
     let (Some(b1), Some(b2)) = (
         world.body_handles.resolve(body1),
@@ -144,12 +155,17 @@ pub extern "C" fn rapier_joint_create_prismatic(
         return u32::MAX;
     };
 
+    // Zero axis cannot be normalized into a joint frame.
+    if vx == 0.0 && vy == 0.0 && vz == 0.0 {
+        return u32::MAX;
+    }
     let joint = PrismaticJointBuilder::new(Vector::new(vx, vy, vz))
         .local_anchor1(Vector::new(a1x, a1y, a1z))
         .local_anchor2(Vector::new(a2x, a2y, a2z));
 
     let handle = world.impulse_joints.insert(b1, b2, joint, true);
     world.joint_handles.register(handle, handle.into_raw_parts())
+    })
 }
 
 #[no_mangle]
@@ -164,6 +180,7 @@ pub extern "C" fn rapier_joint_create_generic(
     a2y: f32,
     a2z: f32,
 ) -> u32 {
+    crate::ffi_guard!([world], u32::MAX, {
     let world = unsafe { &mut *world };
     let (Some(b1), Some(b2)) = (
         world.body_handles.resolve(body1),
@@ -179,6 +196,7 @@ pub extern "C" fn rapier_joint_create_generic(
 
     let handle = world.impulse_joints.insert(b1, b2, joint, true);
     world.joint_handles.register(handle, handle.into_raw_parts())
+    })
 }
 
 #[no_mangle]
@@ -194,6 +212,7 @@ pub extern "C" fn rapier_joint_create_rope(
     a2z: f32,
     max_dist: f32,
 ) -> u32 {
+    crate::ffi_guard!([world], u32::MAX, {
     let world = unsafe { &mut *world };
     let (Some(b1), Some(b2)) = (
         world.body_handles.resolve(body1),
@@ -208,19 +227,23 @@ pub extern "C" fn rapier_joint_create_rope(
 
     let handle = world.impulse_joints.insert(b1, b2, joint, true);
     world.joint_handles.register(handle, handle.into_raw_parts())
+    })
 }
 
 #[no_mangle]
 pub extern "C" fn rapier_joint_remove(world: *mut RapierWorld, handle: u32) {
+    crate::ffi_guard!([world], (), {
     let world = unsafe { &mut *world };
     let Some(handle) = world.joint_handles.unregister(handle) else {
         return;
     };
     world.impulse_joints.remove(handle, true);
+    })
 }
 
 #[no_mangle]
 pub extern "C" fn rapier_joint_lock_axis(world: *mut RapierWorld, joint_handle: u32, axis: u8, locked: bool) {
+    crate::ffi_guard!([world], (), {
     let world = unsafe { &mut *world };
     let Some(handle) = world.joint_handles.resolve(joint_handle) else {
         return;
@@ -234,10 +257,12 @@ pub extern "C" fn rapier_joint_lock_axis(world: *mut RapierWorld, joint_handle: 
             }
         }
     }
+    })
 }
 
 #[no_mangle]
 pub extern "C" fn rapier_joint_set_limits(world: *mut RapierWorld, joint_handle: u32, axis: u8, min: f32, max: f32) {
+    crate::ffi_guard!([world], (), {
     let world = unsafe { &mut *world };
     let Some(handle) = world.joint_handles.resolve(joint_handle) else {
         return;
@@ -247,6 +272,7 @@ pub extern "C" fn rapier_joint_set_limits(world: *mut RapierWorld, joint_handle:
             joint.data.set_limits(axis, [min, max]);
         }
     }
+    })
 }
 
 #[no_mangle]
@@ -259,6 +285,7 @@ pub extern "C" fn rapier_joint_configure_motor(
     stiffness: f32,
     damping: f32,
 ) {
+    crate::ffi_guard!([world], (), {
     let world = unsafe { &mut *world };
     let Some(handle) = world.joint_handles.resolve(joint_handle) else {
         return;
@@ -269,6 +296,7 @@ pub extern "C" fn rapier_joint_configure_motor(
             joint.data.set_motor_velocity(axis, target_vel, damping);
         }
     }
+    })
 }
 
 #[no_mangle]
@@ -280,6 +308,7 @@ pub extern "C" fn rapier_joint_configure_revolute_motor(
     stiffness: f32,
     damping: f32,
 ) {
+    crate::ffi_guard!([world], (), {
     let world = unsafe { &mut *world };
     let Some(handle) = world.joint_handles.resolve(joint_handle) else {
         return;
@@ -292,6 +321,7 @@ pub extern "C" fn rapier_joint_configure_revolute_motor(
             joint.data.set_motor_velocity(axis, target_vel, damping);
         }
     }
+    })
 }
 
 #[no_mangle]
@@ -303,6 +333,7 @@ pub extern "C" fn rapier_joint_configure_prismatic_motor(
     stiffness: f32,
     damping: f32,
 ) {
+    crate::ffi_guard!([world], (), {
     let world = unsafe { &mut *world };
     let Some(handle) = world.joint_handles.resolve(joint_handle) else {
         return;
@@ -315,4 +346,5 @@ pub extern "C" fn rapier_joint_configure_prismatic_motor(
             joint.data.set_motor_velocity(axis, target_vel, damping);
         }
     }
+    })
 }

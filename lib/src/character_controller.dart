@@ -82,6 +82,9 @@ class KinematicCharacterController {
     world.checkAliveEpoch(body.epoch);
     world.checkAliveEpoch(collider.epoch);
     final handle = RapierWorld.bindings.createCharacterController(offset);
+    if (handle == 0) {
+      throw StateError('Failed to create character controller.');
+    }
     final controller = KinematicCharacterController._(handle, world, body, collider);
     world.registerCharacterController(controller);
     return controller;
@@ -129,7 +132,7 @@ class KinematicCharacterController {
   /// Configures automatic stair-climbing.
   ///
   /// [maxHeight] — maximum step height the character can climb.
-  ///   Set to 0 or null to disable.
+  ///   Set to 0 (the default) to disable.
   /// [minWidth] — minimum step width required for climbing.
   /// [includeDynamicBodies] — whether dynamic (non-static) bodies count as steps.
   void setAutoStep({double maxHeight = 0.0, double minWidth = 0.1, bool includeDynamicBodies = false}) {
@@ -142,7 +145,15 @@ class KinematicCharacterController {
   // ==========================================
 
   /// Computes the collision-resolved movement for the character and applies
-  /// it to the rigid body's kinematic next position.
+  /// it by setting the rigid body's position directly (teleport).
+  ///
+  /// Note: this teleports via [RigidBody.setPosition] rather than
+  /// [RigidBody.setNextKinematicPosition], so the body's velocity is not
+  /// estimated from the movement — pushing dynamic bodies and
+  /// interpolation are weaker. Teleporting keeps [RigidBody.position]
+  /// current immediately after the call and accumulates across multiple
+  /// moves before a step; the next-position mechanism only takes effect
+  /// on the next step.
   ///
   /// [desiredMovement] is the full movement this frame (e.g. velocity × dt).
   /// [dt] is the physics timestep.

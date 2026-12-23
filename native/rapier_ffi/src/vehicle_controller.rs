@@ -43,6 +43,13 @@ pub extern "C" fn rapier_vehicle_create(
     index_up_axis: u32,
     index_forward_axis: u32,
 ) -> *mut VehicleController {
+    crate::ffi_guard!(std::ptr::null_mut(), {
+    // Axis indices are used to index 3-vectors in update; reject >= 3
+    // (and up == forward, which has no valid side axis) with null
+    // instead of storing them unchecked and panicking later.
+    if index_up_axis >= 3 || index_forward_axis >= 3 || index_up_axis == index_forward_axis {
+        return std::ptr::null_mut();
+    }
     let mut vehicle = DynamicRayCastVehicleController::new(RigidBodyHandle::invalid());
     vehicle.index_up_axis = index_up_axis as usize;
     vehicle.index_forward_axis = index_forward_axis as usize;
@@ -51,14 +58,17 @@ pub extern "C" fn rapier_vehicle_create(
         chassis_external_id: chassis_handle,
         ground_external_ids: Vec::new(),
     }))
+    })
 }
 
 /// Frees a vehicle controller previously created with `rapier_vehicle_create`.
 #[no_mangle]
 pub extern "C" fn rapier_vehicle_destroy(vehicle: *mut VehicleController) {
+    crate::ffi_guard!([vehicle], (), {
     if !vehicle.is_null() {
         unsafe { drop(Box::from_raw(vehicle)) };
     }
+    })
 }
 
 // ----------------------------------------------------------------------------
@@ -88,6 +98,7 @@ pub extern "C" fn rapier_vehicle_add_wheel(
     friction_slip: f32,
     max_suspension_force: f32,
 ) -> u32 {
+    crate::ffi_guard!([vehicle], u32::MAX, {
     let v = unsafe { &mut *vehicle };
     let d = WheelTuning::default();
     let tuning = WheelTuning {
@@ -110,12 +121,15 @@ pub extern "C" fn rapier_vehicle_add_wheel(
         &tuning,
     );
     idx as u32
+    })
 }
 
 /// Returns the number of wheels attached to the vehicle.
 #[no_mangle]
 pub extern "C" fn rapier_vehicle_wheel_count(vehicle: *const VehicleController) -> u32 {
+    crate::ffi_guard!([vehicle], 0, {
     unsafe { (*vehicle).vehicle.wheels().len() as u32 }
+    })
 }
 
 // ----------------------------------------------------------------------------
@@ -125,28 +139,34 @@ pub extern "C" fn rapier_vehicle_wheel_count(vehicle: *const VehicleController) 
 /// Sets the steering angle (radians) for the wheel at `wheel_index`.
 #[no_mangle]
 pub extern "C" fn rapier_vehicle_set_steering(vehicle: *mut VehicleController, wheel_index: u32, steering: f32) {
+    crate::ffi_guard!([vehicle], (), {
     let v = unsafe { &mut *vehicle };
     if let Some(w) = v.vehicle.wheels_mut().get_mut(wheel_index as usize) {
         w.steering = steering;
     }
+    })
 }
 
 /// Sets the engine force for the wheel at `wheel_index`.
 #[no_mangle]
 pub extern "C" fn rapier_vehicle_set_engine_force(vehicle: *mut VehicleController, wheel_index: u32, force: f32) {
+    crate::ffi_guard!([vehicle], (), {
     let v = unsafe { &mut *vehicle };
     if let Some(w) = v.vehicle.wheels_mut().get_mut(wheel_index as usize) {
         w.engine_force = force;
     }
+    })
 }
 
 /// Sets the braking force for the wheel at `wheel_index`.
 #[no_mangle]
 pub extern "C" fn rapier_vehicle_set_brake(vehicle: *mut VehicleController, wheel_index: u32, brake: f32) {
+    crate::ffi_guard!([vehicle], (), {
     let v = unsafe { &mut *vehicle };
     if let Some(w) = v.vehicle.wheels_mut().get_mut(wheel_index as usize) {
         w.brake = brake;
     }
+    })
 }
 
 // ----------------------------------------------------------------------------
@@ -157,6 +177,7 @@ pub extern "C" fn rapier_vehicle_set_brake(vehicle: *mut VehicleController, whee
 /// **Call before `rapier_world_step`** so impulses are incorporated.
 #[no_mangle]
 pub extern "C" fn rapier_vehicle_update(world: *mut RapierWorld, vehicle: *mut VehicleController, dt: f32) {
+    crate::ffi_guard!([world, vehicle], (), {
     let world = unsafe { &mut *world };
     let v = unsafe { &mut *vehicle };
     // Resolve the chassis external id now that the world is available.
@@ -186,6 +207,7 @@ pub extern "C" fn rapier_vehicle_update(world: *mut RapierWorld, vehicle: *mut V
                 .unwrap_or(u32::MAX)
         })
         .collect();
+    })
 }
 
 // ----------------------------------------------------------------------------
@@ -195,33 +217,41 @@ pub extern "C" fn rapier_vehicle_update(world: *mut RapierWorld, vehicle: *mut V
 /// Returns the spin rotation (radians) of a wheel around its axle.
 #[no_mangle]
 pub extern "C" fn rapier_vehicle_wheel_rotation(vehicle: *const VehicleController, wheel_index: u32) -> f32 {
+    crate::ffi_guard!([vehicle], 0.0, {
     unsafe { (*vehicle).vehicle.wheels().get(wheel_index as usize).map(|w| w.rotation).unwrap_or(0.0) }
+    })
 }
 
 /// Returns the current steering angle (radians) of a wheel.
 #[no_mangle]
 pub extern "C" fn rapier_vehicle_wheel_steering(vehicle: *const VehicleController, wheel_index: u32) -> f32 {
+    crate::ffi_guard!([vehicle], 0.0, {
     unsafe { (*vehicle).vehicle.wheels().get(wheel_index as usize).map(|w| w.steering).unwrap_or(0.0) }
+    })
 }
 
 /// Returns the current suspension length of a wheel (metres).
 #[no_mangle]
 pub extern "C" fn rapier_vehicle_wheel_suspension_length(vehicle: *const VehicleController, wheel_index: u32) -> f32 {
+    crate::ffi_guard!([vehicle], 0.0, {
     unsafe {
         (*vehicle).vehicle.wheels().get(wheel_index as usize)
             .map(|w| w.raycast_info().suspension_length)
             .unwrap_or(0.0)
     }
+    })
 }
 
 /// Returns true if the wheel is currently in contact with the ground.
 #[no_mangle]
 pub extern "C" fn rapier_vehicle_wheel_is_in_contact(vehicle: *const VehicleController, wheel_index: u32) -> bool {
+    crate::ffi_guard!([vehicle], false, {
     unsafe {
         (*vehicle).vehicle.wheels().get(wheel_index as usize)
             .map(|w| w.raycast_info().is_in_contact)
             .unwrap_or(false)
     }
+    })
 }
 
 /// Writes the world-space wheel center position into `out_{x,y,z}`.
@@ -230,10 +260,12 @@ pub extern "C" fn rapier_vehicle_wheel_center(
     vehicle: *const VehicleController, wheel_index: u32,
     out_x: *mut f32, out_y: *mut f32, out_z: *mut f32,
 ) {
+    crate::ffi_guard!([vehicle, out_x, out_y, out_z], (), {
     let c = unsafe {
         (*vehicle).vehicle.wheels().get(wheel_index as usize).map(|w| w.center()).unwrap_or(Vector::ZERO)
     };
     unsafe { *out_x = c.x; *out_y = c.y; *out_z = c.z; }
+    })
 }
 
 /// Writes the world-space ground contact point into `out_{x,y,z}`.
@@ -243,12 +275,14 @@ pub extern "C" fn rapier_vehicle_wheel_contact_point(
     vehicle: *const VehicleController, wheel_index: u32,
     out_x: *mut f32, out_y: *mut f32, out_z: *mut f32,
 ) {
+    crate::ffi_guard!([vehicle, out_x, out_y, out_z], (), {
     let p = unsafe {
         (*vehicle).vehicle.wheels().get(wheel_index as usize)
             .map(|w| w.raycast_info().contact_point_ws)
             .unwrap_or(Vector::ZERO)
     };
     unsafe { *out_x = p.x; *out_y = p.y; *out_z = p.z; }
+    })
 }
 
 /// Writes the world-space contact normal into `out_{x,y,z}`.
@@ -257,18 +291,22 @@ pub extern "C" fn rapier_vehicle_wheel_contact_normal(
     vehicle: *const VehicleController, wheel_index: u32,
     out_x: *mut f32, out_y: *mut f32, out_z: *mut f32,
 ) {
+    crate::ffi_guard!([vehicle, out_x, out_y, out_z], (), {
     let n = unsafe {
         (*vehicle).vehicle.wheels().get(wheel_index as usize)
             .map(|w| w.raycast_info().contact_normal_ws)
             .unwrap_or(Vector::Y)
     };
     unsafe { *out_x = n.x; *out_y = n.y; *out_z = n.z; }
+    })
 }
 
 /// Returns the current forward speed of the vehicle (m/s).
 #[no_mangle]
 pub extern "C" fn rapier_vehicle_current_speed(vehicle: *const VehicleController) -> f32 {
+    crate::ffi_guard!([vehicle], 0.0, {
     unsafe { (*vehicle).vehicle.current_vehicle_speed }
+    })
 }
 
 /// Returns the external collider id of the ground object hit by a wheel, or
@@ -276,10 +314,12 @@ pub extern "C" fn rapier_vehicle_current_speed(vehicle: *const VehicleController
 /// soft-body internals). Translated during `rapier_vehicle_update`.
 #[no_mangle]
 pub extern "C" fn rapier_vehicle_wheel_ground_object(vehicle: *const VehicleController, wheel_index: u32) -> u32 {
+    crate::ffi_guard!([vehicle], u32::MAX, {
     unsafe {
         (&(*vehicle).ground_external_ids)
             .get(wheel_index as usize)
             .copied()
             .unwrap_or(u32::MAX)
     }
+    })
 }

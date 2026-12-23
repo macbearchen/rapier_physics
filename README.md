@@ -20,7 +20,7 @@ A high-performance physics engine for Flutter, powered by [Rapier](https://rapie
 - **Flexible Physics**: Support for various rigid body types (Dynamic, Fixed, Kinematic).
 - **Character Controller**: Kinematic character controller supporting auto-stepping, slope sliding, ground snapping, and dynamic body pushing.
 - **Vehicle Controller**: Raycast vehicle controller (`DynamicRayCastVehicleController`) supporting configurable multi-wheel suspension, steering, engine drive, and braking with per-wheel contact query.
-- **Scene Queries**: Raycasting (`castRay`, `castRayAndGetNormal`, `intersectionWithRay`, `intersectionsWithRay`) and shape casting (`castShape`, `intersectionsWithShape`) with filter flags.
+- **Scene Queries**: Raycasting (`castRay`, `castRayAndGetNormal`), shape casting (`castShape`), point projection (`projectPoint`), and overlap tests (`intersectionsWithPoint`, `intersectionWithShape`), with `QueryFilter` exclusion of a collider or rigid body.
 - **Force & Impulse**: Full support for `addForce`, `applyImpulse`, and their `AtPoint` variants.
 - **Velocity Control**: Set linear and angular velocities directly for precise state control.
 - **Colliders**: Box, Sphere, Cylinder, Capsule (`capsuleX`, `capsuleY`, `capsuleZ`), Cone, **Heightfield**, **Convex Hull** (`convexHull`), and **Convex Mesh** (`convexMesh`) colliders with **native local transform support** (`localPosition`, `localRotation`).
@@ -40,7 +40,7 @@ Add `rapier_physics` to your `pubspec.yaml` dependencies:
 
 ```yaml
 dependencies:
-  rapier_physics: ^0.7.0
+  rapier_physics: ^0.8.0
 ```
 
 ### Setup
@@ -69,33 +69,29 @@ This script will:
 - Compile `.dll` files for Windows (when run on Windows host) and place them in the `prebuilt/` directory.
 - Compile `.wasm` for the Web and place it in the example project.
 
-#### 3. Web Setup (required for Web)
+#### 3. Web Setup
 
-The Web build runs the same Rust core compiled to WebAssembly. The two
-runtime files are **not** loaded automatically — you must add them to your
-app once, otherwise the first `world.init()` fails in the browser with
-`ReferenceError: rapier_init is not defined`.
+No setup needed: `rapier.js` and `rapier_ffi.wasm` ship as package assets
+and are loaded automatically on the first `world.init()`.
 
-1. Copy `rapier.js` and `rapier_ffi.wasm` from this package's `web/`
-   directory into your app's `web/` directory (next to `index.html`).
-   You can find the package files in your pub cache
-   (`~/.pub-cache/hosted/pub.dev/rapier_physics-<version>/web/`) or in the
-   [GitHub repository](https://github.com/macbearchen/rapier_physics/tree/main/web).
+Manual setup (optional override): if you prefer serving the files yourself
+— e.g. your Content-Security-Policy blocks the automatic loader's `eval` —
+copy `rapier.js` and `rapier_ffi.wasm` from this package's `web/` directory
+into your app's `web/` directory (next to `index.html`; find them in your
+pub cache at `~/.pub-cache/hosted/pub.dev/rapier_physics-<version>/web/` or
+in the [GitHub repository](https://github.com/macbearchen/rapier_physics/tree/main/web)),
+and load `rapier.js` from `web/index.html` before `flutter_bootstrap.js`:
 
-2. Load `rapier.js` from your app's `web/index.html`, before
-   `flutter_bootstrap.js`:
+```html
+<script type="module" src="rapier.js"></script>
+<script src="flutter_bootstrap.js" async></script>
+```
 
-   ```html
-   <script type="module" src="rapier.js"></script>
-   <script src="flutter_bootstrap.js" async></script>
-   ```
-
-   `rapier.js` fetches `rapier_ffi.wasm` relative to the page, so keep
-   both files in the same directory as `index.html`. If you deploy under
-   a sub-path, make sure your `<base href>` still resolves both files.
-
-3. When you upgrade `rapier_physics`, re-copy both files so the JS glue
-   and the WASM binary stay in sync with the Dart bindings.
+When `window.rapier_init` is already defined this way, it is used as-is
+(`rapier.js` fetches `rapier_ffi.wasm` relative to the page, so keep both
+files next to `index.html` and check your `<base href>` on sub-path
+deploys). Re-copy both files when you upgrade `rapier_physics` so the JS
+glue and WASM binary stay in sync with the Dart bindings.
 
 No extra setup is needed on Android, iOS, macOS, or Windows — the native
 libraries are bundled with the plugin.
@@ -103,6 +99,10 @@ libraries are bundled with the plugin.
 ### Basic Usage
 
 Initialize the `RapierWorld` and start simulating:
+
+> **Threading:** a `RapierWorld` (and its bodies, colliders, joints, and
+> controllers) must be used from a single isolate. Handles are not
+> thread-safe and must not be shared across isolates.
 
 ```dart
 import 'package:rapier_physics/rapier_physics.dart';
@@ -149,7 +149,7 @@ These demos include:
 3. **Double Pendulum**: Chaotic motion simulation with revolute and spherical joints.
 4. **Compound Shapes**: Rigid bodies consisting of multiple colliders (e.g., table with four legs).
 5. **Character Controller**: 3D player movement with auto-stepping, slope sliding, and pushing dynamic obstacles.
-6. **Scene Queries**: Raycasting and shape casting with dynamic visualization and hit filtering.
+6. **Scene Queries**: Raycasting and shape casting with dynamic visualization and exclusion filtering.
 7. **Raycast Vehicle & Terrain**: 4WD raycast vehicle simulation with suspension physics, steering, throttle, and braking over heightfield terrain (wave, ripple, and loop tracks) with chase camera and on-screen touch controls.
 8. **Cloth Simulation**: Deformable 30×30 soft-body cloth mesh with pinned kinematic corners interacting with a dynamic sphere.
 

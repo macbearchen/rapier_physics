@@ -9,7 +9,17 @@ class SoftBody {
   /// World lifecycle epoch at creation; see [RapierWorld.epoch].
   final int epoch;
 
+  /// Advanced: reconstructs a soft body around an existing [handle].
+  /// Prefer [RapierWorld.getSoftBodyByHandle], which returns the
+  /// registered instance; a reconstructed copy compares equal to it.
   SoftBody(this.handle, this.world) : epoch = world.epoch;
+
+  @override
+  bool operator ==(Object other) =>
+      other is SoftBody && identical(other.world, world) && other.epoch == epoch && other.handle == handle;
+
+  @override
+  int get hashCode => Object.hash(identityHashCode(world), epoch, handle);
 
   void _checkAlive() => world.checkAliveEpoch(epoch);
 

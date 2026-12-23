@@ -2,8 +2,21 @@
 
 import 'dart:js_interop';
 
+/// [wasmSource]: optional WASM bytes (JSUint8Array) or URL; omitted fetches
+/// 'rapier_ffi.wasm' relative to the page (manual setup).
 @JS()
-external JSPromise rapier_init();
+external JSPromise rapier_init([JSAny? wasmSource]);
+
+/// Indirect (global-scope) eval, used to load rapier.js from package assets
+/// when no script tag defined the rapier_* globals (zero-setup web).
+@JS('eval')
+external JSAny? jsEval(JSString code);
+
+/// The `rapier_init` global itself, or null when rapier.js was not loaded
+/// (missing script tag) — lets callers fail with a clear error instead of
+/// a raw JS ReferenceError.
+@JS('rapier_init')
+external JSAny? get rapierInitGlobal;
 
 @JS()
 external JSString rapier_version();
@@ -366,6 +379,37 @@ external void rapier_rigid_body_set_angular_velocity(
   JSNumber x,
   JSNumber y,
   JSNumber z,
+);
+
+@JS()
+external JSNumber rapier_rigid_body_get_linear_velocity(JSNumber world, JSNumber handle);
+
+@JS()
+external JSNumber rapier_rigid_body_get_angular_velocity(JSNumber world, JSNumber handle);
+
+@JS()
+external JSNumber rapier_rigid_body_get_mass(JSNumber world, JSNumber handle);
+
+@JS()
+external JSBoolean rapier_rigid_body_is_sleeping(JSNumber world, JSNumber handle);
+
+@JS()
+external void rapier_rigid_body_set_next_kinematic_translation(
+  JSNumber world,
+  JSNumber handle,
+  JSNumber x,
+  JSNumber y,
+  JSNumber z,
+);
+
+@JS()
+external void rapier_rigid_body_set_next_kinematic_rotation(
+  JSNumber world,
+  JSNumber handle,
+  JSNumber x,
+  JSNumber y,
+  JSNumber z,
+  JSNumber w,
 );
 
 @JS()

@@ -22,7 +22,20 @@ class Joint {
   /// rapier_world.dart.
   final int epoch;
 
+  /// Advanced: reconstructs a joint around an existing [handle]. Prefer
+  /// `RapierWorld.getJointByHandle`, which returns the registered
+  /// instance; a reconstructed copy compares equal to it.
   Joint(this.handle, this.body1, this.body2) : epoch = body1.epoch;
+
+  @override
+  bool operator ==(Object other) =>
+      other is Joint &&
+      identical(other.body1.world, body1.world) &&
+      other.epoch == epoch &&
+      other.handle == handle;
+
+  @override
+  int get hashCode => Object.hash(identityHashCode(body1.world), epoch, handle);
 }
 
 /// Locks two bodies together with no relative movement.
@@ -37,14 +50,18 @@ class SphericalJoint extends Joint {
 
 /// Allows rotation around a single axis (hinge).
 class RevoluteJoint extends Joint {
+  /// The hinge axis, snapshotted at creation: later mutation of the
+  /// vector passed to the constructor does not affect this joint.
   final Vector3 axis;
-  RevoluteJoint(super.handle, super.body1, super.body2, this.axis);
+  RevoluteJoint(super.handle, super.body1, super.body2, Vector3 axis) : axis = Vector3.copy(axis);
 }
 
 /// Allows translation along a single axis (slider).
 class PrismaticJoint extends Joint {
+  /// The slide axis, snapshotted at creation: later mutation of the
+  /// vector passed to the constructor does not affect this joint.
   final Vector3 axis;
-  PrismaticJoint(super.handle, super.body1, super.body2, this.axis);
+  PrismaticJoint(super.handle, super.body1, super.body2, Vector3 axis) : axis = Vector3.copy(axis);
 }
 
 /// A fully-configurable joint where axes can be individually locked or freed.

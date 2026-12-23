@@ -23,6 +23,7 @@ pub extern "C" fn rapier_soft_body_create_cuboid(
     ny: u32,
     nz: u32,
 ) -> u32 {
+    crate::ffi_guard!([world], u32::MAX, {
     let world = unsafe { &mut *world };
     let builder = SoftBodyBuilder::cuboid(
         Vector::new(cx, cy, cz),
@@ -32,6 +33,7 @@ pub extern "C" fn rapier_soft_body_create_cuboid(
         nz as usize,
     );
     insert_soft_body(world, builder)
+    })
 }
 
 #[no_mangle]
@@ -43,6 +45,7 @@ pub extern "C" fn rapier_soft_body_create_sphere(
     radius: f32,
     subdivisions: u32,
 ) -> u32 {
+    crate::ffi_guard!([world], u32::MAX, {
     let world = unsafe { &mut *world };
     let builder = SoftBodyBuilder::sphere(
         Vector::new(cx, cy, cz),
@@ -50,6 +53,7 @@ pub extern "C" fn rapier_soft_body_create_sphere(
         subdivisions as usize,
     );
     insert_soft_body(world, builder)
+    })
 }
 
 #[no_mangle]
@@ -67,6 +71,7 @@ pub extern "C" fn rapier_soft_body_create_cloth(
     nu: u32,
     nv: u32,
 ) -> u32 {
+    crate::ffi_guard!([world], u32::MAX, {
     let world = unsafe { &mut *world };
     let builder = SoftBodyBuilder::cloth(
         Vector::new(ox, oy, oz),
@@ -76,10 +81,12 @@ pub extern "C" fn rapier_soft_body_create_cloth(
         nv as usize,
     );
     insert_soft_body(world, builder)
+    })
 }
 
 #[no_mangle]
 pub extern "C" fn rapier_soft_body_remove(world: *mut RapierWorld, handle: u32) {
+    crate::ffi_guard!([world], (), {
     let world = unsafe { &mut *world };
     let Some(handle) = world.soft_body_handles.unregister(handle) else {
         return;
@@ -102,10 +109,12 @@ pub extern "C" fn rapier_soft_body_remove(world: *mut RapierWorld, handle: u32) 
         &mut world.impulse_joints,
         &mut world.multibody_joints,
     );
+    })
 }
 
 #[no_mangle]
 pub extern "C" fn rapier_soft_body_num_particles(world: *mut RapierWorld, handle: u32) -> u32 {
+    crate::ffi_guard!([world], 0, {
     let world = unsafe { &*world };
     let Some(handle) = world.soft_body_handles.resolve(handle) else {
         return 0;
@@ -115,6 +124,7 @@ pub extern "C" fn rapier_soft_body_num_particles(world: *mut RapierWorld, handle
         .get(handle)
         .map(|sb| sb.num_particles() as u32)
         .unwrap_or(0)
+    })
 }
 
 #[no_mangle]
@@ -124,6 +134,7 @@ pub extern "C" fn rapier_soft_body_get_particle_positions(
     out_xyz: *mut f32,
     max_particles: u32,
 ) -> u32 {
+    crate::ffi_guard!([world, out_xyz], 0, {
     let world = unsafe { &*world };
     let Some(handle) = world.soft_body_handles.resolve(handle) else {
         return 0;
@@ -139,6 +150,7 @@ pub extern "C" fn rapier_soft_body_get_particle_positions(
         out[i * 3 + 2] = pos.z;
     }
     count as u32
+    })
 }
 
 #[no_mangle]
@@ -150,6 +162,7 @@ pub extern "C" fn rapier_soft_body_set_particle_position(
     y: f32,
     z: f32,
 ) {
+    crate::ffi_guard!([world], (), {
     let world = unsafe { &mut *world };
     let Some(handle) = world.soft_body_handles.resolve(handle) else {
         return;
@@ -159,6 +172,7 @@ pub extern "C" fn rapier_soft_body_set_particle_position(
             sb.set_particle_position(index as usize, Vector::new(x, y, z));
         }
     }
+    })
 }
 
 #[no_mangle]
@@ -170,6 +184,7 @@ pub extern "C" fn rapier_soft_body_set_particle_velocity(
     vy: f32,
     vz: f32,
 ) {
+    crate::ffi_guard!([world], (), {
     let world = unsafe { &mut *world };
     let Some(handle) = world.soft_body_handles.resolve(handle) else {
         return;
@@ -179,6 +194,7 @@ pub extern "C" fn rapier_soft_body_set_particle_velocity(
             sb.set_particle_velocity(index as usize, Vector::new(vx, vy, vz));
         }
     }
+    })
 }
 
 #[no_mangle]
@@ -190,6 +206,7 @@ pub extern "C" fn rapier_soft_body_set_particle_kinematic_target(
     y: f32,
     z: f32,
 ) {
+    crate::ffi_guard!([world], (), {
     let world = unsafe { &mut *world };
     let Some(handle) = world.soft_body_handles.resolve(handle) else {
         return;
@@ -199,6 +216,7 @@ pub extern "C" fn rapier_soft_body_set_particle_kinematic_target(
             sb.set_particle_kinematic_target(index as usize, Vector::new(x, y, z));
         }
     }
+    })
 }
 
 #[no_mangle]
@@ -206,6 +224,7 @@ pub extern "C" fn rapier_soft_body_num_boundary_triangles(
     world: *mut RapierWorld,
     handle: u32,
 ) -> u32 {
+    crate::ffi_guard!([world], 0, {
     let world = unsafe { &*world };
     let Some(handle) = world.soft_body_handles.resolve(handle) else {
         return 0;
@@ -215,6 +234,7 @@ pub extern "C" fn rapier_soft_body_num_boundary_triangles(
         .get(handle)
         .map(|sb| sb.boundary().len() as u32)
         .unwrap_or(0)
+    })
 }
 
 #[no_mangle]
@@ -224,6 +244,7 @@ pub extern "C" fn rapier_soft_body_get_boundary_triangles(
     out_indices: *mut u32,
     max_triangles: u32,
 ) -> u32 {
+    crate::ffi_guard!([world, out_indices], 0, {
     let world = unsafe { &*world };
     let Some(handle) = world.soft_body_handles.resolve(handle) else {
         return 0;
@@ -240,4 +261,5 @@ pub extern "C" fn rapier_soft_body_get_boundary_triangles(
         out[i * 3 + 2] = tri[2];
     }
     count as u32
+    })
 }

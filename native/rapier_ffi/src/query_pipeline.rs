@@ -117,6 +117,7 @@ pub extern "C" fn rapier_world_cast_ray(
     exclude_collider: u32,
     exclude_rigid_body: u32,
 ) -> RayIntersectionC {
+    crate::ffi_guard!([world], RayIntersectionC { collider_handle: 0, rigid_body_handle: 0, toi: 0.0, point_x: 0.0, point_y: 0.0, point_z: 0.0, normal_x: 0.0, normal_y: 0.0, normal_z: 0.0, hit: false }, {
     let world = unsafe { &mut *world };
     let query_pipeline = build_query_pipeline(world, exclude_collider, exclude_rigid_body);
     let ray = Ray::new(point![ox, oy, oz].into(), vector![dx, dy, dz].into());
@@ -150,6 +151,7 @@ pub extern "C" fn rapier_world_cast_ray(
             hit: false,
         }
     }
+    })
 }
 
 #[no_mangle]
@@ -166,6 +168,7 @@ pub extern "C" fn rapier_world_cast_ray_and_get_normal(
     exclude_collider: u32,
     exclude_rigid_body: u32,
 ) -> RayIntersectionC {
+    crate::ffi_guard!([world], RayIntersectionC { collider_handle: 0, rigid_body_handle: 0, toi: 0.0, point_x: 0.0, point_y: 0.0, point_z: 0.0, normal_x: 0.0, normal_y: 0.0, normal_z: 0.0, hit: false }, {
     let world = unsafe { &mut *world };
     let query_pipeline = build_query_pipeline(world, exclude_collider, exclude_rigid_body);
     let ray = Ray::new(point![ox, oy, oz].into(), vector![dx, dy, dz].into());
@@ -199,6 +202,7 @@ pub extern "C" fn rapier_world_cast_ray_and_get_normal(
             hit: false,
         }
     }
+    })
 }
 
 #[no_mangle]
@@ -220,6 +224,7 @@ pub extern "C" fn rapier_world_cast_shape(
     exclude_collider: u32,
     exclude_rigid_body: u32,
 ) -> ShapeCastHitC {
+    crate::ffi_guard!([world, shape_desc], ShapeCastHitC { collider_handle: 0, rigid_body_handle: 0, toi: 0.0, point_x: 0.0, point_y: 0.0, point_z: 0.0, normal_x: 0.0, normal_y: 0.0, normal_z: 0.0, hit: false }, {
     let world = unsafe { &mut *world };
     let query_pipeline = build_query_pipeline(world, exclude_collider, exclude_rigid_body);
     let desc = unsafe { &*shape_desc };
@@ -281,6 +286,7 @@ pub extern "C" fn rapier_world_cast_shape(
             hit: false,
         }
     }
+    })
 }
 
 #[no_mangle]
@@ -293,6 +299,7 @@ pub extern "C" fn rapier_world_project_point(
     exclude_collider: u32,
     exclude_rigid_body: u32,
 ) -> PointProjectionC {
+    crate::ffi_guard!([world], PointProjectionC { collider_handle: 0, rigid_body_handle: 0, point_x: 0.0, point_y: 0.0, point_z: 0.0, is_inside: false, hit: false }, {
     let world = unsafe { &mut *world };
 
     // Guard: parry3d 0.26 panics with unwrap() on None when project_point is called
@@ -334,6 +341,7 @@ pub extern "C" fn rapier_world_project_point(
             hit: false,
         }
     }
+    })
 }
 
 #[no_mangle]
@@ -347,6 +355,7 @@ pub extern "C" fn rapier_world_intersections_with_point(
     out_colliders: *mut u32,
     max_out_colliders: usize,
 ) -> usize {
+    crate::ffi_guard!([world], 0, {
     let world = unsafe { &mut *world };
     let query_pipeline = build_query_pipeline(world, exclude_collider, exclude_rigid_body);
     let pt = point![px, py, pz].into();
@@ -369,6 +378,7 @@ pub extern "C" fn rapier_world_intersections_with_point(
     }
 
     count
+    })
 }
 
 #[no_mangle]
@@ -385,6 +395,7 @@ pub extern "C" fn rapier_world_intersection_with_shape(
     exclude_collider: u32,
     exclude_rigid_body: u32,
 ) -> u32 {
+    crate::ffi_guard!([world, shape_desc], u32::MAX, {
     let world = unsafe { &mut *world };
     let query_pipeline = build_query_pipeline(world, exclude_collider, exclude_rigid_body);
     let desc = unsafe { &*shape_desc };
@@ -405,6 +416,7 @@ pub extern "C" fn rapier_world_intersection_with_shape(
     handle
         .map(|h| external_collider_id(world, h))
         .unwrap_or(u32::MAX)
+    })
 }
 
 #[cfg(test)]

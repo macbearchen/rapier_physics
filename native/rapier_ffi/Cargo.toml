@@ -1,6 +1,6 @@
 [package]
 name = "rapier_ffi"
-version = "0.5.0"
+version = "0.8.0"
 edition = "2021"
 
 [lib]
@@ -15,3 +15,7 @@ opt-level = 3
 
 [profile.release]
 codegen-units = 1
+strip = "debuginfo"
+
+# catch_unwind in ffi_guard! requires unwinding; never set panic = "abort".
+panic = "unwind"

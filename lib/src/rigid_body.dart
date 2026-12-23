@@ -12,10 +12,14 @@ class RigidBody {
   /// throws after destroy/re-init like the original.
   final int epoch;
 
-  /// [linearDamping]/[angularDamping]/[canSleep] seed the cached getters
-  /// from the creation desc. A body reconstructed around an existing
-  /// handle (adapter pattern) starts from the defaults (0 / true) until
+  /// Advanced: reconstructs a body around an existing [handle]. Prefer
+  /// [RapierWorld.getRigidBodyByHandle], which returns the registered
+  /// instance; a reconstructed copy compares equal to it, but cached
+  /// fields (damping, canSleep) start from the defaults below until
   /// first set, since there is no native getter to read them back.
+  ///
+  /// [linearDamping]/[angularDamping]/[canSleep] seed the cached getters
+  /// from the creation desc.
   RigidBody(
     this.handle,
     this.world, {
@@ -29,10 +33,17 @@ class RigidBody {
 
   void _checkAlive() => world.checkAliveEpoch(epoch);
 
-  /// All colliders attached to this rigid body.
+  @override
+  bool operator ==(Object other) =>
+      other is RigidBody && identical(other.world, world) && other.epoch == epoch && other.handle == handle;
+
+  @override
+  int get hashCode => Object.hash(identityHashCode(world), epoch, handle);
+
+  /// All colliders attached to this rigid body (unmodifiable snapshot).
   List<Collider> get colliders => world.getBodyColliders(this);
 
-  /// All joints attached to this rigid body.
+  /// All joints attached to this rigid body (unmodifiable snapshot).
   List<Joint> get joints => world.getBodyJoints(this);
 
   double _linearDamping;
@@ -154,5 +165,48 @@ class RigidBody {
   void setAngularVelocity(Vector3 velocity) {
     _checkAlive();
     RapierWorld.bindings.setBodyAngularVelocity(world.worldHandle, handle, velocity.x, velocity.y, velocity.z);
+  }
+
+  /// Current linear velocity.
+  Vector3 get linearVelocity {
+    _checkAlive();
+    return RapierWorld.bindings.getBodyLinearVelocity(world.worldHandle, handle);
+  }
+
+  /// Current angular velocity (radians/second, axis-angle vector).
+  Vector3 get angularVelocity {
+    _checkAlive();
+    return RapierWorld.bindings.getBodyAngularVelocity(world.worldHandle, handle);
+  }
+
+  /// Total mass from attached colliders. 0 for fixed/kinematic bodies
+  /// and dynamic bodies without colliders.
+  double get mass {
+    _checkAlive();
+    return RapierWorld.bindings.getBodyMass(world.worldHandle, handle);
+  }
+
+  /// Whether the body is currently sleeping (inactive at rest).
+  bool get isSleeping {
+    _checkAlive();
+    return RapierWorld.bindings.isBodySleeping(world.worldHandle, handle);
+  }
+
+  /// Position-based kinematic bodies only (no-op otherwise): sets where
+  /// the body moves to on the next step. Rapier estimates the velocity
+  /// from the movement, so the body pushes dynamic bodies correctly —
+  /// prefer this over [setPosition] for per-frame kinematic motion.
+  /// [position] still reports the pre-step position until stepped.
+  void setNextKinematicPosition(Vector3 position) {
+    _checkAlive();
+    RapierWorld.bindings
+        .setBodyNextKinematicTranslation(world.worldHandle, handle, position.x, position.y, position.z);
+  }
+
+  /// Rotation counterpart of [setNextKinematicPosition].
+  void setNextKinematicRotation(Quaternion rotation) {
+    _checkAlive();
+    RapierWorld.bindings
+        .setBodyNextKinematicRotation(world.worldHandle, handle, rotation.x, rotation.y, rotation.z, rotation.w);
   }
 }

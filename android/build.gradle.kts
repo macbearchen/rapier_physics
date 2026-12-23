@@ -1,15 +1,15 @@
-group = "com.example.rapier_physics"
-version = "0.2.0"
+group = "io.github.macbearchen.rapier_physics"
+version = "0.8.0"
 
 buildscript {
-    val kotlinVersion = "2.2.20"
+    val kotlinVersion = "2.4.20"
     repositories {
         google()
         mavenCentral()
     }
 
     dependencies {
-        classpath("com.android.tools.build:gradle:8.11.1")
+        classpath("com.android.tools.build:gradle:9.3.1")
         classpath("org.jetbrains.kotlin:kotlin-gradle-plugin:$kotlinVersion")
     }
 }
@@ -26,7 +26,7 @@ plugins {
 }
 
 android {
-    namespace = "com.example.rapier_physics"
+    namespace = "io.github.macbearchen.rapier_physics"
 
     compileSdk = 36
 
