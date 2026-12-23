@@ -3,6 +3,7 @@
 🌐 **Language / 語言**：[English](CHANGELOG.md) | **繁體中文**
 
 ## 0.8.0
+#### 2026-12-23
 - **正確性強化**（完整 code review，17 個 PR）：generational handle——remove+recreate 不再讓新 body/collider/joint/soft body 靜默失效；heightfield/convex 輸入在 Dart（`ArgumentError`）與 Rust（`checked_mul`）雙層驗證；soft-body FFI ABI 在 32-bit Android 修復；全部 100+ FFI entry point 加 null check 與 panic containment（`catch_unwind`）。
 - **生命週期安全**：use-before-init/after-destroy、重複 `init()`、cross-world 與 stale-epoch 物件改 throw `StateError`，不再 crash 或靜默 no-op；controller/soft body 納入註冊並由 `destroy()` 清理；新增 `removeSoftBody()`；`groundBody` 受保護。
 - **Identity**：`RigidBody`/`Collider`/`Joint`/`SoftBody` value equality（world+epoch+handle）；新增 `getJointByHandle`/`getSoftBodyByHandle`；O(1) handle registry；未追蹤 collider 的 query hit 不再被遮蔽成 `null`。

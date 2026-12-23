@@ -3,6 +3,7 @@
 🌐 **Language / 語言**：**English** | [繁體中文](CHANGELOG_zh.md)
 
 ## 0.8.0
+#### 2026-12-23
 - **Correctness hardening** (full code review, 17 PRs): generational handles — remove+recreate churn no longer silently kills new bodies/colliders/joints/soft bodies; heightfield/convex inputs validated in Dart (`ArgumentError`) and Rust (`checked_mul`); soft-body FFI ABI fixed on 32-bit Android; all 100+ FFI entry points null-checked and panic-contained (`catch_unwind`, sentinel defaults).
 - **Lifecycle safety**: use-before-init/after-destroy, double `init()`, cross-world and stale-epoch objects now throw `StateError` instead of crashing or silently no-opping; controllers/soft bodies registered and cleaned up by `destroy()`; `removeSoftBody()` added; `groundBody` protected.
 - **Identity**: value equality (`==`/`hashCode` on world+epoch+handle) for `RigidBody`/`Collider`/`Joint`/`SoftBody`; `getJointByHandle`/`getSoftBodyByHandle` lookup APIs; O(1) handle registries; query hits on untracked colliders returned instead of masked to `null`.

@@ -12,7 +12,7 @@ export 'src/soft_body.dart';
 export 'src/vehicle_controller.dart';
 
 class RapierPhysics {
-  static const String version = "rapier_physics 0.7.0";
+  static const String version = "rapier_physics 0.8.0";
 
   Future<String?> getPlatformVersion() {
     return RapierPhysicsPlatform.instance.getPlatformVersion();
