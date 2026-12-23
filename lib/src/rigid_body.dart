@@ -40,10 +40,10 @@ class RigidBody {
   @override
   int get hashCode => Object.hash(identityHashCode(world), epoch, handle);
 
-  /// All colliders attached to this rigid body.
+  /// All colliders attached to this rigid body (unmodifiable snapshot).
   List<Collider> get colliders => world.getBodyColliders(this);
 
-  /// All joints attached to this rigid body.
+  /// All joints attached to this rigid body (unmodifiable snapshot).
   List<Joint> get joints => world.getBodyJoints(this);
 
   double _linearDamping;

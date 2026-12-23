@@ -50,14 +50,18 @@ class SphericalJoint extends Joint {
 
 /// Allows rotation around a single axis (hinge).
 class RevoluteJoint extends Joint {
+  /// The hinge axis, snapshotted at creation: later mutation of the
+  /// vector passed to the constructor does not affect this joint.
   final Vector3 axis;
-  RevoluteJoint(super.handle, super.body1, super.body2, this.axis);
+  RevoluteJoint(super.handle, super.body1, super.body2, Vector3 axis) : axis = Vector3.copy(axis);
 }
 
 /// Allows translation along a single axis (slider).
 class PrismaticJoint extends Joint {
+  /// The slide axis, snapshotted at creation: later mutation of the
+  /// vector passed to the constructor does not affect this joint.
   final Vector3 axis;
-  PrismaticJoint(super.handle, super.body1, super.body2, this.axis);
+  PrismaticJoint(super.handle, super.body1, super.body2, Vector3 axis) : axis = Vector3.copy(axis);
 }
 
 /// A fully-configurable joint where axes can be individually locked or freed.

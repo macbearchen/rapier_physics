@@ -76,31 +76,50 @@ class Collider {
   }
 }
 
+/// Cuboid collider; [hx]/[hy]/[hz] are the half-extents it was created with.
 class BoxCollider extends Collider {
   final double hx, hy, hz;
   BoxCollider(super.handle, super.body, this.hx, this.hy, this.hz);
+
+  /// The half-extents as a vector (a fresh copy on every read).
+  Vector3 get halfExtents => Vector3(hx, hy, hz);
 }
 
+/// Ball collider; [radius] is the radius it was created with.
 class SphereCollider extends Collider {
   final double radius;
   SphereCollider(super.handle, super.body, this.radius);
 }
 
+/// Cylinder collider (Y axis); [halfHeight]/[radius] are the dimensions it was created with.
 class CylinderCollider extends Collider {
   final double halfHeight, radius;
   CylinderCollider(super.handle, super.body, this.halfHeight, this.radius);
 }
 
+/// Cone collider (Y axis); [halfHeight]/[radius] are the dimensions it was created with.
 class ConeCollider extends Collider {
   final double halfHeight, radius;
   ConeCollider(super.handle, super.body, this.halfHeight, this.radius);
 }
 
+/// Capsule collider; [halfHeight] is half the cylindrical section, [radius] the cap radius.
 class CapsuleCollider extends Collider {
   final double halfHeight, radius;
   CapsuleCollider(super.handle, super.body, this.halfHeight, this.radius);
 }
 
+/// Heightfield collider (see `RapierWorld.createHeightfieldCollider`).
 class HeightfieldCollider extends Collider {
   HeightfieldCollider(super.handle, super.body);
+}
+
+/// Convex hull collider (see `RapierWorld.createConvexHullCollider`).
+class ConvexHullCollider extends Collider {
+  ConvexHullCollider(super.handle, super.body);
+}
+
+/// Convex mesh collider (see `RapierWorld.createConvexMeshCollider`).
+class ConvexMeshCollider extends Collider {
+  ConvexMeshCollider(super.handle, super.body);
 }
