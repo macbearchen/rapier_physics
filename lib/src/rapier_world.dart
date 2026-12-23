@@ -97,10 +97,15 @@ class RapierWorld {
 
   final Map<RigidBody, List<Collider>> _bodyColliders = {};
   final Map<RigidBody, List<Joint>> _bodyJoints = {};
-  final List<RigidBody> _bodies = [];
-  final List<Collider> _colliders = [];
-  final List<Joint> _joints = [];
-  final List<SoftBody> _softBodies = [];
+
+  // Handle -> registered instance, backing the get*ByHandle lookups and
+  // scene-query hit resolution in O(1) instead of a linear scan per
+  // query. Maintained alongside _bodyColliders/_bodyJoints on every
+  // create/remove (including cascades) and cleared on destroy.
+  final Map<int, RigidBody> _bodiesByHandle = {};
+  final Map<int, Collider> _collidersByHandle = {};
+  final Map<int, Joint> _jointsByHandle = {};
+  final Map<int, SoftBody> _softBodiesByHandle = {};
   final List<KinematicCharacterController> _characterControllers = [];
   final List<VehicleController> _vehicleControllers = [];
 
@@ -139,6 +144,7 @@ class RapierWorld {
     }
     final groundHandle = RapierWorld.bindings.createRigidBody(_worldHandle, RigidBodyDesc.fixed());
     _groundBody = RigidBody(groundHandle, this);
+    _bodiesByHandle[groundHandle] = _groundBody!;
   }
 
   void setGravity(double x, double y, double z) {
@@ -160,16 +166,16 @@ class RapierWorld {
       for (final controller in List.of(_vehicleControllers)) {
         controller.dispose();
       }
-      for (final softBody in _softBodies) {
+      for (final softBody in _softBodiesByHandle.values) {
         bindings.softBodyRemove(handle, softBody.handle);
       }
       _worldHandle = 0;
       _epoch++;
       _groundBody = null;
-      _bodies.clear();
-      _colliders.clear();
-      _joints.clear();
-      _softBodies.clear();
+      _bodiesByHandle.clear();
+      _collidersByHandle.clear();
+      _jointsByHandle.clear();
+      _softBodiesByHandle.clear();
       _characterControllers.clear();
       _vehicleControllers.clear();
       _bodyColliders.clear();
@@ -210,7 +216,7 @@ class RapierWorld {
       angularDamping: desc.angularDamping,
       canSleep: desc.canSleep,
     );
-    _bodies.add(body);
+    _bodiesByHandle[body.handle] = body;
     return body;
   }
 
@@ -497,7 +503,7 @@ class RapierWorld {
   //--------------------------
 
   void _registerCollider(Collider collider) {
-    _colliders.add(collider);
+    _collidersByHandle[collider.handle] = collider;
     _bodyColliders.putIfAbsent(collider.body, () => []).add(collider);
   }
 
@@ -508,7 +514,7 @@ class RapierWorld {
   List<Collider> getBodyColliders(RigidBody body) => List.unmodifiable(_bodyColliders[body] ?? const <Collider>[]);
 
   void _registerJoint(Joint joint) {
-    _joints.add(joint);
+    _jointsByHandle[joint.handle] = joint;
     _bodyJoints.putIfAbsent(joint.body1, () => []).add(joint);
     _bodyJoints.putIfAbsent(joint.body2, () => []).add(joint);
   }
@@ -861,14 +867,14 @@ class RapierWorld {
     // 1. Remove attached colliders from our tracking
     final attachedColliders = getBodyColliders(rb);
     for (final c in attachedColliders) {
-      _colliders.remove(c);
+      _collidersByHandle.remove(c.handle);
     }
     _bodyColliders.remove(rb);
 
     // 2. Remove attached joints from our tracking
     final attachedJoints = getBodyJoints(rb);
     for (final j in attachedJoints) {
-      _joints.remove(j);
+      _jointsByHandle.remove(j.handle);
       // Also remove from the OTHER body's joint list
       final other = (j.body1 == rb) ? j.body2 : j.body1;
       _bodyJoints[other]?.remove(j);
@@ -878,21 +884,21 @@ class RapierWorld {
     // 3. Remove from native world
     bindings.removeRigidBody(_worldHandle, rb.handle);
 
-    // 4. Remove from our list
-    _bodies.remove(rb);
+    // 4. Remove from tracking
+    _bodiesByHandle.remove(rb.handle);
   }
 
   void removeCollider(Collider c) {
     _checkCollider(c);
     bindings.removeCollider(_worldHandle, c.handle);
-    _colliders.remove(c);
+    _collidersByHandle.remove(c.handle);
     _bodyColliders[c.body]?.remove(c);
   }
 
   void removeJoint(Joint j) {
     _checkJoint(j);
     bindings.removeJoint(_worldHandle, j.handle);
-    _joints.remove(j);
+    _jointsByHandle.remove(j.handle);
     _bodyJoints[j.body1]?.remove(j);
     _bodyJoints[j.body2]?.remove(j);
   }
@@ -903,7 +909,7 @@ class RapierWorld {
     }
     checkAliveEpoch(softBody.epoch);
     bindings.softBodyRemove(_worldHandle, softBody.handle);
-    _softBodies.remove(softBody);
+    _softBodiesByHandle.remove(softBody.handle);
   }
 
   //--------------------------
@@ -929,43 +935,43 @@ class RapierWorld {
   //--------------------------
 
   /// Look up a [Collider] registered in this world by its handle.
-  Collider? getColliderByHandle(int handle) {
-    for (final c in _colliders) {
-      if (c.handle == handle) return c;
-    }
-    return null;
-  }
+  /// Returns the registered instance, or null for an unknown handle.
+  /// Does not touch native code.
+  Collider? getColliderByHandle(int handle) => _collidersByHandle[handle];
 
   /// Look up a [RigidBody] registered in this world by its handle.
   /// Returns the registered instance (including [groundBody]), or null
   /// for an unknown handle. Does not touch native code.
-  RigidBody? getRigidBodyByHandle(int handle) {
-    if (_groundBody?.handle == handle) return _groundBody;
-    for (final b in _bodies) {
-      if (b.handle == handle) return b;
-    }
-    return null;
-  }
+  RigidBody? getRigidBodyByHandle(int handle) => _bodiesByHandle[handle];
 
   /// Look up a [Joint] registered in this world by its handle.
   /// Returns the registered instance, or null for an unknown handle.
   /// Does not touch native code.
-  Joint? getJointByHandle(int handle) {
-    for (final j in _joints) {
-      if (j.handle == handle) return j;
-    }
-    return null;
-  }
+  Joint? getJointByHandle(int handle) => _jointsByHandle[handle];
 
   /// Look up a [SoftBody] registered in this world by its handle.
   /// Returns the registered instance, or null for an unknown handle.
   /// Does not touch native code.
-  SoftBody? getSoftBodyByHandle(int handle) {
-    for (final s in _softBodies) {
-      if (s.handle == handle) return s;
-    }
-    return null;
-  }
+  SoftBody? getSoftBodyByHandle(int handle) => _softBodiesByHandle[handle];
+
+  /// Resolves a native query hit's body handle to an object: the
+  /// registered instance when tracked, otherwise a reconstructed
+  /// [RigidBody] for the handle (equal to the registered instance if
+  /// one exists under a different epoch view). The no-parent sentinel
+  /// (0xFFFFFFFF, e.g. soft-body internal colliders) resolves to
+  /// [groundBody] rather than a body wrapping the sentinel handle.
+  RigidBody _resolveBodyHandle(int handle) =>
+      _bodiesByHandle[handle] ?? (handle == 0xFFFFFFFF ? groundBody : RigidBody(handle, this));
+
+  /// Resolves a native query hit's collider handle: the registered
+  /// instance when tracked, otherwise a reconstructed [Collider] whose
+  /// parent is [_resolveBodyHandle] of [bodyHandle] — so a real hit on
+  /// a collider created outside Dart tracking is reported instead of
+  /// being masked as no-hit. The reconstructed collider compares equal
+  /// to the registered instance for the same handle (value equality).
+  /// Callers handle the 0xFFFFFFFF no-hit sentinel before calling.
+  Collider _resolveColliderHandle(int handle, int bodyHandle) =>
+      _collidersByHandle[handle] ?? Collider(handle, _resolveBodyHandle(bodyHandle));
 
   void _checkFilter(QueryFilter filter) {
     final collider = filter.excludeCollider;
@@ -975,6 +981,11 @@ class RapierWorld {
   }
 
   /// Casts a ray defined by [origin] and [dir] up to [maxToi].
+  ///
+  /// A hit on a collider not created through this world's tracking is
+  /// still reported, with reconstructed [Collider]/[RigidBody] objects
+  /// for the native handles. Soft-body internal colliders report the
+  /// no-hit sentinel from native code and remain no-hit.
   RayIntersection? castRay(
     Vector3 origin,
     Vector3 dir, {
@@ -997,10 +1008,9 @@ class RapierWorld {
       filter.excludeCollider?.handle ?? 0xFFFFFFFF,
       filter.excludeRigidBody?.handle ?? 0xFFFFFFFF,
     );
-    if (raw == null) return null;
-    final collider = getColliderByHandle(raw.colliderHandle);
-    final rigidBody = getRigidBodyByHandle(raw.rigidBodyHandle);
-    if (collider == null || rigidBody == null) return null;
+    if (raw == null || raw.colliderHandle == 0xFFFFFFFF) return null;
+    final rigidBody = _resolveBodyHandle(raw.rigidBodyHandle);
+    final collider = _resolveColliderHandle(raw.colliderHandle, raw.rigidBodyHandle);
     return RayIntersection(
       collider: collider,
       rigidBody: rigidBody,
@@ -1033,10 +1043,9 @@ class RapierWorld {
       filter.excludeCollider?.handle ?? 0xFFFFFFFF,
       filter.excludeRigidBody?.handle ?? 0xFFFFFFFF,
     );
-    if (raw == null) return null;
-    final collider = getColliderByHandle(raw.colliderHandle);
-    final rigidBody = getRigidBodyByHandle(raw.rigidBodyHandle);
-    if (collider == null || rigidBody == null) return null;
+    if (raw == null || raw.colliderHandle == 0xFFFFFFFF) return null;
+    final rigidBody = _resolveBodyHandle(raw.rigidBodyHandle);
+    final collider = _resolveColliderHandle(raw.colliderHandle, raw.rigidBodyHandle);
     return RayIntersection(
       collider: collider,
       rigidBody: rigidBody,
@@ -1103,10 +1112,9 @@ class RapierWorld {
       filter.excludeCollider?.handle ?? 0xFFFFFFFF,
       filter.excludeRigidBody?.handle ?? 0xFFFFFFFF,
     );
-    if (raw == null) return null;
-    final collider = getColliderByHandle(raw.colliderHandle);
-    final rigidBody = getRigidBodyByHandle(raw.rigidBodyHandle);
-    if (collider == null || rigidBody == null) return null;
+    if (raw == null || raw.colliderHandle == 0xFFFFFFFF) return null;
+    final rigidBody = _resolveBodyHandle(raw.rigidBodyHandle);
+    final collider = _resolveColliderHandle(raw.colliderHandle, raw.rigidBodyHandle);
     return ShapeIntersection(
       collider: collider,
       rigidBody: rigidBody,
@@ -1117,7 +1125,10 @@ class RapierWorld {
   }
 
   /// Projects a point [pt] onto the nearest collider.
+  /// Unregistered hits are reconstructed as in [castRay].
   PointProjection? projectPoint(Vector3 pt, {bool solid = true, QueryFilter filter = QueryFilter.none}) {
+    checkAlive();
+    _checkFilter(filter);
     final raw = bindings.projectPoint(
       _worldHandle,
       pt.x,
@@ -1127,14 +1138,15 @@ class RapierWorld {
       filter.excludeCollider?.handle ?? 0xFFFFFFFF,
       filter.excludeRigidBody?.handle ?? 0xFFFFFFFF,
     );
-    if (raw == null) return null;
-    final collider = getColliderByHandle(raw.colliderHandle);
-    final rigidBody = getRigidBodyByHandle(raw.rigidBodyHandle);
-    if (collider == null || rigidBody == null) return null;
+    if (raw == null || raw.colliderHandle == 0xFFFFFFFF) return null;
+    final rigidBody = _resolveBodyHandle(raw.rigidBodyHandle);
+    final collider = _resolveColliderHandle(raw.colliderHandle, raw.rigidBodyHandle);
     return PointProjection(collider: collider, rigidBody: rigidBody, point: raw.point, isInside: raw.isInside);
   }
 
-  /// Finds all colliders containing point [pt].
+  /// Finds all colliders containing point [pt]. Colliders not created
+  /// through this world's tracking are included as reconstructed
+  /// [Collider]s (nominal parent [groundBody]; identify them by handle).
   ///
   /// At most 128 colliders are returned (fixed native/JS result buffer);
   /// if more colliders contain the point, the rest are omitted.
@@ -1149,15 +1161,18 @@ class RapierWorld {
       filter.excludeCollider?.handle ?? 0xFFFFFFFF,
       filter.excludeRigidBody?.handle ?? 0xFFFFFFFF,
     );
-    final colliders = <Collider>[];
-    for (final h in handles) {
-      final c = getColliderByHandle(h);
-      if (c != null) colliders.add(c);
-    }
-    return colliders;
+    // No parent-body info in this result: unregistered hits are
+    // reconstructed with groundBody as nominal parent (handle equality
+    // still identifies the collider).
+    return [
+      for (final h in handles)
+        if (h != 0xFFFFFFFF) _resolveColliderHandle(h, 0xFFFFFFFF),
+    ];
   }
 
   /// Tests if a shape at [pos] and [rot] intersects any collider in the world.
+  /// An unregistered hit is returned as a reconstructed [Collider]
+  /// (see [intersectionsWithPoint]).
   ///
   /// [shapeDesc] must be a primitive shape (cuboid, ball, cylinder, cone,
   /// capsule); heightfield/convex descs throw [ArgumentError].
@@ -1184,7 +1199,8 @@ class RapierWorld {
       filter.excludeRigidBody?.handle ?? 0xFFFFFFFF,
     );
     if (handle == 0xFFFFFFFF) return null;
-    return getColliderByHandle(handle);
+    // No parent-body info in this result; see intersectionsWithPoint.
+    return _resolveColliderHandle(handle, 0xFFFFFFFF);
   }
 
   /// Creates a cuboid soft body centered at [center] with [halfExtents] and grid subdivisions ([nx], [ny], [nz]).
@@ -1212,7 +1228,7 @@ class RapierWorld {
       throw StateError('Failed to create soft body.');
     }
     final softBody = SoftBody(handle, this);
-    _softBodies.add(softBody);
+    _softBodiesByHandle[softBody.handle] = softBody;
     return softBody;
   }
 
@@ -1235,7 +1251,7 @@ class RapierWorld {
       throw StateError('Failed to create soft body.');
     }
     final softBody = SoftBody(handle, this);
-    _softBodies.add(softBody);
+    _softBodiesByHandle[softBody.handle] = softBody;
     return softBody;
   }
 
@@ -1266,7 +1282,7 @@ class RapierWorld {
       throw StateError('Failed to create soft body.');
     }
     final softBody = SoftBody(handle, this);
-    _softBodies.add(softBody);
+    _softBodiesByHandle[softBody.handle] = softBody;
     return softBody;
   }
 }
