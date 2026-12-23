@@ -1148,8 +1148,8 @@ class RapierWorld {
   /// through this world's tracking are included as reconstructed
   /// [Collider]s (nominal parent [groundBody]; identify them by handle).
   ///
-  /// At most 128 colliders are returned (fixed native/JS result buffer);
-  /// if more colliders contain the point, the rest are omitted.
+  /// All containing colliders are returned; the result buffer grows to
+  /// fit (two-pass query), so hits are never truncated.
   List<Collider> intersectionsWithPoint(Vector3 pt, {QueryFilter filter = QueryFilter.none}) {
     checkAlive();
     _checkFilter(filter);

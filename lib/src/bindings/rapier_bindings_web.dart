@@ -253,6 +253,42 @@ class RapierBindingsImpl extends RapierBindings {
   void setBodyAngularVelocity(int world, int handle, double x, double y, double z) =>
       web_ffi.rapier_rigid_body_set_angular_velocity(world.toJS, handle.toJS, x.toJS, y.toJS, z.toJS);
 
+  @override
+  Vector3 getBodyLinearVelocity(int world, int handle) {
+    final ptr = web_ffi.rapier_rigid_body_get_linear_velocity(world.toJS, handle.toJS);
+    return Vector3(
+      web_ffi.rapier_vec3_get_x(ptr).toDartDouble,
+      web_ffi.rapier_vec3_get_y(ptr).toDartDouble,
+      web_ffi.rapier_vec3_get_z(ptr).toDartDouble,
+    );
+  }
+
+  @override
+  Vector3 getBodyAngularVelocity(int world, int handle) {
+    final ptr = web_ffi.rapier_rigid_body_get_angular_velocity(world.toJS, handle.toJS);
+    return Vector3(
+      web_ffi.rapier_vec3_get_x(ptr).toDartDouble,
+      web_ffi.rapier_vec3_get_y(ptr).toDartDouble,
+      web_ffi.rapier_vec3_get_z(ptr).toDartDouble,
+    );
+  }
+
+  @override
+  double getBodyMass(int world, int handle) =>
+      web_ffi.rapier_rigid_body_get_mass(world.toJS, handle.toJS).toDartDouble;
+
+  @override
+  bool isBodySleeping(int world, int handle) =>
+      web_ffi.rapier_rigid_body_is_sleeping(world.toJS, handle.toJS).toDart;
+
+  @override
+  void setBodyNextKinematicTranslation(int world, int handle, double x, double y, double z) => web_ffi
+      .rapier_rigid_body_set_next_kinematic_translation(world.toJS, handle.toJS, x.toJS, y.toJS, z.toJS);
+
+  @override
+  void setBodyNextKinematicRotation(int world, int handle, double x, double y, double z, double w) => web_ffi
+      .rapier_rigid_body_set_next_kinematic_rotation(world.toJS, handle.toJS, x.toJS, y.toJS, z.toJS, w.toJS);
+
   // ==========================================
   // Collider
   // ==========================================

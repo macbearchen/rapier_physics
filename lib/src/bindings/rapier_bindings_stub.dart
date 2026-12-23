@@ -100,6 +100,26 @@ class RapierBindingsImpl extends RapierBindings {
   @override
   void setBodyAngularVelocity(int world, int handle, double x, double y, double z) => throw UnsupportedError('Stub');
 
+  @override
+  Vector3 getBodyLinearVelocity(int world, int handle) => throw UnsupportedError('Stub');
+
+  @override
+  Vector3 getBodyAngularVelocity(int world, int handle) => throw UnsupportedError('Stub');
+
+  @override
+  double getBodyMass(int world, int handle) => throw UnsupportedError('Stub');
+
+  @override
+  bool isBodySleeping(int world, int handle) => throw UnsupportedError('Stub');
+
+  @override
+  void setBodyNextKinematicTranslation(int world, int handle, double x, double y, double z) =>
+      throw UnsupportedError('Stub');
+
+  @override
+  void setBodyNextKinematicRotation(int world, int handle, double x, double y, double z, double w) =>
+      throw UnsupportedError('Stub');
+
   // ==========================================
   // Collider
   // ==========================================

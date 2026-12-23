@@ -147,10 +147,13 @@ class KinematicCharacterController {
   /// Computes the collision-resolved movement for the character and applies
   /// it by setting the rigid body's position directly (teleport).
   ///
-  /// Note: this bypasses rapier's kinematic next-position mechanism, so the
-  /// body's velocity is not estimated from the movement — pushing dynamic
-  /// bodies and interpolation are weaker than with a true
-  /// `set_next_kinematic_position` integration.
+  /// Note: this teleports via [RigidBody.setPosition] rather than
+  /// [RigidBody.setNextKinematicPosition], so the body's velocity is not
+  /// estimated from the movement — pushing dynamic bodies and
+  /// interpolation are weaker. Teleporting keeps [RigidBody.position]
+  /// current immediately after the call and accumulates across multiple
+  /// moves before a step; the next-position mechanism only takes effect
+  /// on the next step.
   ///
   /// [desiredMovement] is the full movement this frame (e.g. velocity × dt).
   /// [dt] is the physics timestep.

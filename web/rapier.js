@@ -6,6 +6,7 @@ let query_shape_buffer_ptr = 0;
 let query_proj_buffer_ptr = 0;
 let query_desc_buffer_ptr = 0;
 let query_list_buffer_ptr = 0;
+let query_list_buffer_capacity = 0;
 
 // ==========================================
 // Initialization & Version
@@ -125,6 +126,24 @@ window.rapier_rigid_body_add_force_at_point = (world, handle, fx, fy, fz, px, py
 window.rapier_rigid_body_apply_impulse_at_point = (world, handle, ix, iy, iz, px, py, pz) => rapier_exports.rapier_rigid_body_apply_impulse_at_point(world, handle, ix, iy, iz, px, py, pz);
 window.rapier_rigid_body_set_linear_velocity = (world, handle, x, y, z) => rapier_exports.rapier_rigid_body_set_linear_velocity(world, handle, x, y, z);
 window.rapier_rigid_body_set_angular_velocity = (world, handle, x, y, z) => rapier_exports.rapier_rigid_body_set_angular_velocity(world, handle, x, y, z);
+window.rapier_rigid_body_get_linear_velocity = (world, handle) => {
+    if (vec3_buffer_ptr === 0) {
+        vec3_buffer_ptr = rapier_exports.rapier_malloc(12);
+    }
+    rapier_exports.rapier_rigid_body_get_linear_velocity(vec3_buffer_ptr, world, handle);
+    return vec3_buffer_ptr;
+};
+window.rapier_rigid_body_get_angular_velocity = (world, handle) => {
+    if (vec3_buffer_ptr === 0) {
+        vec3_buffer_ptr = rapier_exports.rapier_malloc(12);
+    }
+    rapier_exports.rapier_rigid_body_get_angular_velocity(vec3_buffer_ptr, world, handle);
+    return vec3_buffer_ptr;
+};
+window.rapier_rigid_body_get_mass = (world, handle) => rapier_exports.rapier_rigid_body_get_mass(world, handle);
+window.rapier_rigid_body_is_sleeping = (world, handle) => rapier_exports.rapier_rigid_body_is_sleeping(world, handle) !== 0;
+window.rapier_rigid_body_set_next_kinematic_translation = (world, handle, x, y, z) => rapier_exports.rapier_rigid_body_set_next_kinematic_translation(world, handle, x, y, z);
+window.rapier_rigid_body_set_next_kinematic_rotation = (world, handle, x, y, z, w) => rapier_exports.rapier_rigid_body_set_next_kinematic_rotation(world, handle, x, y, z, w);
 window.rapier_rigid_body_remove = (world, handle) => rapier_exports.rapier_rigid_body_remove(world, handle);
 
 // ==========================================
@@ -457,12 +476,21 @@ window.rapier_world_project_point = (world, px, py, pz, solid, excludeCollider, 
 
 window.rapier_world_intersections_with_point = (world, px, py, pz, excludeCollider, excludeRigidBody) => {
     if (query_list_buffer_ptr === 0) {
-        query_list_buffer_ptr = rapier_exports.rapier_malloc(512);
+        query_list_buffer_capacity = 128;
+        query_list_buffer_ptr = rapier_exports.rapier_malloc(query_list_buffer_capacity * 4);
     }
-    const count = rapier_exports.rapier_world_intersections_with_point(world, px, py, pz, excludeCollider, excludeRigidBody, query_list_buffer_ptr, 128);
+    let count = rapier_exports.rapier_world_intersections_with_point(world, px, py, pz, excludeCollider, excludeRigidBody, query_list_buffer_ptr, query_list_buffer_capacity);
+    if (count > query_list_buffer_capacity) {
+        // Native returns the total hit count; grow and re-query so no
+        // hits are truncated.
+        rapier_exports.rapier_free(query_list_buffer_ptr, query_list_buffer_capacity * 4);
+        query_list_buffer_capacity = count;
+        query_list_buffer_ptr = rapier_exports.rapier_malloc(query_list_buffer_capacity * 4);
+        count = rapier_exports.rapier_world_intersections_with_point(world, px, py, pz, excludeCollider, excludeRigidBody, query_list_buffer_ptr, query_list_buffer_capacity);
+    }
     const view = new DataView(rapier_exports.memory.buffer);
     const result = [];
-    for (let i = 0; i < count && i < 128; i++) {
+    for (let i = 0; i < count; i++) {
         result.push(view.getUint32(query_list_buffer_ptr + i * 4, true));
     }
     return result;

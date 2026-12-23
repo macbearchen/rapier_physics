@@ -2,7 +2,7 @@ part of 'rapier_bindings_impl.dart';
 
 // ==========================================
 // Native (C) Signatures
-// (Shared: _WakeBodyC, _GetVec3C, _GetQuatC — declared in native_types.dart)
+// (Shared: _WakeBodyC, _GetVec3C, _GetQuatC in native_types.dart; _GetFloatC in collider_bindings.dart)
 // ==========================================
 typedef _CreateRigidBodyC = Uint32 Function(Pointer<Void>, Float, Float, Float, Uint8);
 typedef _SetPositionC = Void Function(Pointer<Void>, Uint32, Float, Float, Float);
@@ -11,6 +11,7 @@ typedef _SetCCDC = Void Function(Pointer<Void>, Uint32, Bool);
 typedef _SetBodyDampingC = Void Function(Pointer<Void>, Uint32, Float);
 typedef _BodyForceC = Void Function(Pointer<Void>, Uint32, Float, Float, Float);
 typedef _BodyForceAtPointC = Void Function(Pointer<Void>, Uint32, Float, Float, Float, Float, Float, Float);
+typedef _GetBoolC = Bool Function(Pointer<Void>, Uint32);
 
 // ==========================================
 // Dart Signatures
@@ -23,6 +24,7 @@ typedef _SetCCDDart = void Function(Pointer<Void>, int, bool);
 typedef _SetBodyDampingDart = void Function(Pointer<Void>, int, double);
 typedef _BodyForceDart = void Function(Pointer<Void>, int, double, double, double);
 typedef _BodyForceAtPointDart = void Function(Pointer<Void>, int, double, double, double, double, double, double);
+typedef _GetBoolDart = bool Function(Pointer<Void>, int);
 
 /// FFI bindings for `RigidBody`: creation/removal, transform, damping,
 /// CCD, forces/torques/impulses, and velocities.
@@ -46,6 +48,12 @@ mixin RigidBodyBindings on FfiBindingsBase {
   late _BodyForceAtPointDart _applyImpulseAtPointNative;
   late _BodyForceDart _setLinearVelocityNative;
   late _BodyForceDart _setAngularVelocityNative;
+  late _GetVec3Dart _getLinearVelocityNative;
+  late _GetVec3Dart _getAngularVelocityNative;
+  late _GetFloatDart _getMassNative;
+  late _GetBoolDart _isSleepingNative;
+  late _SetPositionDart _setNextKinematicTranslationNative;
+  late _SetRotationDart _setNextKinematicRotationNative;
 
   void initRigidBodyBindings() {
     _createRigidBodyNative = dylib.lookupFunction<_CreateRigidBodyC, _CreateRigidBodyDart>('rapier_rigid_body_create');
@@ -74,6 +82,16 @@ mixin RigidBodyBindings on FfiBindingsBase {
         dylib.lookupFunction<_BodyForceC, _BodyForceDart>('rapier_rigid_body_set_linear_velocity');
     _setAngularVelocityNative =
         dylib.lookupFunction<_BodyForceC, _BodyForceDart>('rapier_rigid_body_set_angular_velocity');
+    _getLinearVelocityNative =
+        dylib.lookupFunction<_GetVec3C, _GetVec3Dart>('rapier_rigid_body_get_linear_velocity');
+    _getAngularVelocityNative =
+        dylib.lookupFunction<_GetVec3C, _GetVec3Dart>('rapier_rigid_body_get_angular_velocity');
+    _getMassNative = dylib.lookupFunction<_GetFloatC, _GetFloatDart>('rapier_rigid_body_get_mass');
+    _isSleepingNative = dylib.lookupFunction<_GetBoolC, _GetBoolDart>('rapier_rigid_body_is_sleeping');
+    _setNextKinematicTranslationNative = dylib
+        .lookupFunction<_SetPositionC, _SetPositionDart>('rapier_rigid_body_set_next_kinematic_translation');
+    _setNextKinematicRotationNative = dylib
+        .lookupFunction<_SetRotationC, _SetRotationDart>('rapier_rigid_body_set_next_kinematic_rotation');
   }
 
   int createRigidBody(int world, RigidBodyDesc desc) {
@@ -166,4 +184,24 @@ mixin RigidBodyBindings on FfiBindingsBase {
 
   void setBodyAngularVelocity(int world, int handle, double x, double y, double z) =>
       _setAngularVelocityNative(Pointer<Void>.fromAddress(world), handle, x, y, z);
+
+  Vector3 getBodyLinearVelocity(int world, int handle) {
+    final v = _getLinearVelocityNative(Pointer<Void>.fromAddress(world), handle);
+    return Vector3(v.x, v.y, v.z);
+  }
+
+  Vector3 getBodyAngularVelocity(int world, int handle) {
+    final v = _getAngularVelocityNative(Pointer<Void>.fromAddress(world), handle);
+    return Vector3(v.x, v.y, v.z);
+  }
+
+  double getBodyMass(int world, int handle) => _getMassNative(Pointer<Void>.fromAddress(world), handle);
+
+  bool isBodySleeping(int world, int handle) => _isSleepingNative(Pointer<Void>.fromAddress(world), handle);
+
+  void setBodyNextKinematicTranslation(int world, int handle, double x, double y, double z) =>
+      _setNextKinematicTranslationNative(Pointer<Void>.fromAddress(world), handle, x, y, z);
+
+  void setBodyNextKinematicRotation(int world, int handle, double x, double y, double z, double w) =>
+      _setNextKinematicRotationNative(Pointer<Void>.fromAddress(world), handle, x, y, z, w);
 }
