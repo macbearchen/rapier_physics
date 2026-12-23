@@ -121,7 +121,7 @@ window.rapier_rigid_body_remove = (world, handle) => rapier_exports.rapier_rigid
 // ==========================================
 
 window.rapier_collider_create = (world, body, shapeType, hx, hy, hz, r, hh, friction, restitution, density, px, py, pz, rx, ry, rz, rw, isSensor) => {
-    const size = 65; // 16 fields * 4 bytes + 1 byte for bool
+    const size = 68; // Rust ColliderDesc: 16 * 4 bytes + bool, padded to 4-byte alignment
     const ptr = rapier_exports.rapier_malloc(size);
     const view = new DataView(rapier_exports.memory.buffer);
     view.setUint32(ptr, shapeType, true);
@@ -411,7 +411,7 @@ window.rapier_world_cast_shape = (world, px, py, pz, rx, ry, rz, rw, vx, vy, vz,
         query_shape_buffer_ptr = rapier_exports.rapier_malloc(40);
     }
     if (query_desc_buffer_ptr === 0) {
-        query_desc_buffer_ptr = rapier_exports.rapier_malloc(72);
+        query_desc_buffer_ptr = rapier_exports.rapier_malloc(68) // sizeof(ColliderDesc);
     }
     const view = new DataView(rapier_exports.memory.buffer);
     view.setUint32(query_desc_buffer_ptr, shapeType, true);
@@ -459,7 +459,7 @@ window.rapier_world_intersections_with_point = (world, px, py, pz, excludeCollid
 
 window.rapier_world_intersection_with_shape = (world, px, py, pz, rx, ry, rz, rw, shapeType, hx, hy, hz, radius, halfHeight, friction, restitution, density, locX, locY, locZ, rotX, rotY, rotZ, rotW, isSensor, excludeCollider, excludeRigidBody) => {
     if (query_desc_buffer_ptr === 0) {
-        query_desc_buffer_ptr = rapier_exports.rapier_malloc(72);
+        query_desc_buffer_ptr = rapier_exports.rapier_malloc(68) // sizeof(ColliderDesc);
     }
     const view = new DataView(rapier_exports.memory.buffer);
     view.setUint32(query_desc_buffer_ptr, shapeType, true);

@@ -21,6 +21,11 @@ import 'vehicle_controller.dart';
 export 'scene_query.dart';
 
 class RapierWorld {
+  /// Advanced/internal use: the platform bindings behind this package.
+  /// Exposed for adapters that need native calls the high-level API does
+  /// not wrap; prefer the [RapierWorld] methods, which validate handles,
+  /// track created objects, and throw on lifecycle misuse. Direct calls
+  /// bypass all of that.
   static final RapierBindings bindings = rapier_bindings.RapierBindingsImpl();
   int _worldHandle = 0;
   RigidBody? _groundBody;
@@ -76,6 +81,10 @@ class RapierWorld {
     checkAliveEpoch(joint.epoch);
   }
 
+  /// Advanced/internal use: the native world handle (0 before [init] and
+  /// after [destroy]). Exposed for adapters calling [bindings] directly;
+  /// the value is only valid for the current lifecycle epoch and must not
+  /// be cached across destroy/re-init.
   int get worldHandle => _worldHandle;
 
   RigidBody get groundBody {
@@ -209,28 +218,51 @@ class RapierWorld {
   // add rigid body with collider related
   //--------------------------
 
-  RigidBody addBox({required double hx, required double hy, required double hz, RigidBodyDesc? desc}) {
-    final body = createRigidBody(desc ?? RigidBodyDesc.dynamic());
-    createCollider(body, ColliderDesc.cuboid(hx, hy, hz));
+  /// Creates a body from [desc] and attaches a collider via [attach].
+  /// Transactional: if collider creation throws, the just-created body is
+  /// removed again instead of being left registered (and simulated) with
+  /// no collider and no reference for the caller to clean up.
+  RigidBody _addBodyWithCollider(RigidBodyDesc desc, void Function(RigidBody body) attach) {
+    final body = createRigidBody(desc);
+    try {
+      attach(body);
+    } catch (_) {
+      try {
+        removeRigidBody(body);
+      } catch (_) {
+        // Rollback is best-effort; never mask the original failure.
+      }
+      rethrow;
+    }
     return body;
+  }
+
+  RigidBody addBox({required double hx, required double hy, required double hz, RigidBodyDesc? desc}) {
+    return _addBodyWithCollider(
+      desc ?? RigidBodyDesc.dynamic(),
+      (body) => createCollider(body, ColliderDesc.cuboid(hx, hy, hz)),
+    );
   }
 
   RigidBody addSphere({required double radius, RigidBodyDesc? desc}) {
-    final body = createRigidBody(desc ?? RigidBodyDesc.dynamic());
-    createCollider(body, ColliderDesc.ball(radius));
-    return body;
+    return _addBodyWithCollider(
+      desc ?? RigidBodyDesc.dynamic(),
+      (body) => createCollider(body, ColliderDesc.ball(radius)),
+    );
   }
 
   RigidBody addCylinder({required double halfHeight, required double radius, RigidBodyDesc? desc}) {
-    final body = createRigidBody(desc ?? RigidBodyDesc.dynamic());
-    createCollider(body, ColliderDesc.cylinder(halfHeight: halfHeight, radius: radius));
-    return body;
+    return _addBodyWithCollider(
+      desc ?? RigidBodyDesc.dynamic(),
+      (body) => createCollider(body, ColliderDesc.cylinder(halfHeight: halfHeight, radius: radius)),
+    );
   }
 
   RigidBody addCone({required double halfHeight, required double radius, RigidBodyDesc? desc}) {
-    final body = createRigidBody(desc ?? RigidBodyDesc.dynamic());
-    createCollider(body, ColliderDesc.cone(halfHeight: halfHeight, radius: radius));
-    return body;
+    return _addBodyWithCollider(
+      desc ?? RigidBodyDesc.dynamic(),
+      (body) => createCollider(body, ColliderDesc.cone(halfHeight: halfHeight, radius: radius)),
+    );
   }
 
   RigidBody addCapsule({
@@ -239,7 +271,6 @@ class RapierWorld {
     RigidBodyDesc? desc,
     ColliderShapeType shapeType = .capsuleY,
   }) {
-    final body = createRigidBody(desc ?? RigidBodyDesc.dynamic());
     ColliderDesc colliderDesc;
     if (shapeType == .capsuleX) {
       colliderDesc = ColliderDesc.capsuleX(radius: radius, halfHeight: halfHeight);
@@ -248,8 +279,7 @@ class RapierWorld {
     } else {
       colliderDesc = ColliderDesc.capsuleY(radius: radius, halfHeight: halfHeight);
     }
-    createCollider(body, colliderDesc);
-    return body;
+    return _addBodyWithCollider(desc ?? RigidBodyDesc.dynamic(), (body) => createCollider(body, colliderDesc));
   }
 
   RigidBody addHeightfield({
@@ -260,17 +290,19 @@ class RapierWorld {
     RigidBodyDesc? desc,
   }) {
     _validateHeightfield(heights, nrows, ncols);
-    final body = createRigidBody(desc ?? RigidBodyDesc.fixed());
-    createHeightfieldCollider(body, heights, nrows, ncols, scale);
-    return body;
+    return _addBodyWithCollider(
+      desc ?? RigidBodyDesc.fixed(),
+      (body) => createHeightfieldCollider(body, heights, nrows, ncols, scale),
+    );
   }
 
   /// Adds a rigid body with a convex hull collider formed by [points].
   RigidBody addConvexHull({required Float32List points, RigidBodyDesc? desc, ColliderDesc? colliderDesc}) {
     _validateConvexPoints(points);
-    final body = createRigidBody(desc ?? RigidBodyDesc.dynamic());
-    createConvexHullCollider(body, points, desc: colliderDesc);
-    return body;
+    return _addBodyWithCollider(
+      desc ?? RigidBodyDesc.dynamic(),
+      (body) => createConvexHullCollider(body, points, desc: colliderDesc),
+    );
   }
 
   /// Adds a rigid body with a convex mesh collider formed by [points] and [indices].
@@ -281,15 +313,21 @@ class RapierWorld {
     ColliderDesc? colliderDesc,
   }) {
     _validateConvexMesh(points, indices);
-    final body = createRigidBody(desc ?? RigidBodyDesc.dynamic());
-    createConvexMeshCollider(body, points, indices, desc: colliderDesc);
-    return body;
+    return _addBodyWithCollider(
+      desc ?? RigidBodyDesc.dynamic(),
+      (body) => createConvexMeshCollider(body, points, indices, desc: colliderDesc),
+    );
   }
 
   //--------------------------
   // create collider by shape type
   //--------------------------
 
+  /// Creates a collider on [body] from [desc]. The returned instance is
+  /// the shape's subclass ([BoxCollider], [SphereCollider],
+  /// [CylinderCollider], [ConeCollider], [CapsuleCollider],
+  /// [ConvexHullCollider] or [ConvexMeshCollider]), so the dimensions it
+  /// was created with stay recoverable from the collider itself.
   Collider createCollider(RigidBody body, ColliderDesc desc) {
     if (desc.shapeType == ColliderShapeType.convexHull) {
       final points = desc.points;
@@ -317,7 +355,19 @@ class RapierWorld {
     if (handle == 0xFFFFFFFF) {
       throw StateError('Failed to create collider: rigid body handle is invalid or stale.');
     }
-    final collider = Collider(handle, body);
+    final Collider collider = switch (desc.shapeType) {
+      ColliderShapeType.cuboid => BoxCollider(handle, body, desc.hx, desc.hy, desc.hz),
+      ColliderShapeType.ball => SphereCollider(handle, body, desc.radius),
+      ColliderShapeType.cylinder => CylinderCollider(handle, body, desc.halfHeight, desc.radius),
+      ColliderShapeType.cone => ConeCollider(handle, body, desc.halfHeight, desc.radius),
+      ColliderShapeType.capsuleX ||
+      ColliderShapeType.capsuleY ||
+      ColliderShapeType.capsuleZ => CapsuleCollider(handle, body, desc.halfHeight, desc.radius),
+      // Heightfield/convex descs are rejected or delegated above.
+      ColliderShapeType.heightfield ||
+      ColliderShapeType.convexHull ||
+      ColliderShapeType.convexMesh => Collider(handle, body),
+    };
     _registerCollider(collider);
     return collider;
   }
@@ -351,7 +401,7 @@ class RapierWorld {
     if (handle == 0xFFFFFFFF) {
       throw StateError('Failed to compute convex hull from points.');
     }
-    final collider = Collider(handle, body);
+    final collider = ConvexHullCollider(handle, body);
     _registerCollider(collider);
     return collider;
   }
@@ -381,7 +431,7 @@ class RapierWorld {
     if (handle == 0xFFFFFFFF) {
       throw StateError('Failed to create convex mesh collider from points and indices.');
     }
-    final collider = Collider(handle, body);
+    final collider = ConvexMeshCollider(handle, body);
     _registerCollider(collider);
     return collider;
   }
@@ -451,8 +501,11 @@ class RapierWorld {
     _bodyColliders.putIfAbsent(collider.body, () => []).add(collider);
   }
 
-  /// Returns all colliders attached to a given rigid body.
-  List<Collider> getBodyColliders(RigidBody body) => _bodyColliders[body] ?? [];
+  /// Returns all colliders attached to a given rigid body, as an
+  /// unmodifiable snapshot: mutating the result throws instead of
+  /// corrupting the world's tracking, and later changes are not
+  /// reflected in a previously returned list.
+  List<Collider> getBodyColliders(RigidBody body) => List.unmodifiable(_bodyColliders[body] ?? const <Collider>[]);
 
   void _registerJoint(Joint joint) {
     _joints.add(joint);
@@ -460,8 +513,9 @@ class RapierWorld {
     _bodyJoints.putIfAbsent(joint.body2, () => []).add(joint);
   }
 
-  /// Returns all joints attached to a given rigid body.
-  List<Joint> getBodyJoints(RigidBody body) => _bodyJoints[body] ?? [];
+  /// Returns all joints attached to a given rigid body, as an
+  /// unmodifiable snapshot (see [getBodyColliders]).
+  List<Joint> getBodyJoints(RigidBody body) => List.unmodifiable(_bodyJoints[body] ?? const <Joint>[]);
 
   //--------------------------
   // add joint related
