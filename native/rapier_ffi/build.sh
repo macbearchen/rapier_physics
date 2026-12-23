@@ -3,8 +3,6 @@ set -e
 
 # Remap local paths out of shipped binaries (no /Users/<name> in strings).
 export RUSTFLAGS="${RUSTFLAGS:+$RUSTFLAGS }--remap-path-prefix=$HOME=~ --remap-path-prefix=$(pwd)=."
-# NDK prebuilt host tag: ${NDK_HOST_TAG} on Intel, darwin-arm64 on Apple Silicon.
-NDK_HOST_TAG="darwin-$(uname -m | sed 's/arm64/arm64/;s/x86_64/x86_64/')"
 
 DIST=../../prebuilt
 DIST_ios=../../ios/rapier_physics
@@ -17,6 +15,21 @@ mkdir -p $DIST
 
 # ===== Android NDK =====
 export ANDROID_NDK_HOME=${ANDROID_NDK_HOME:-"$HOME/Library/Android/sdk/ndk/29.0.14206865"}
+
+# NDK prebuilt host tag: the NDK ships universal binaries under
+# darwin-x86_64 even on Apple Silicon (no darwin-arm64 dir as of NDK 29),
+# so probe what actually exists instead of deriving from uname.
+NDK_HOST_TAG=""
+for tag in "darwin-$(uname -m)" darwin-x86_64 darwin-arm64 linux-x86_64; do
+    if [[ -d "$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/$tag" ]]; then
+        NDK_HOST_TAG="$tag"
+        break
+    fi
+done
+if [[ -z "$NDK_HOST_TAG" ]]; then
+    echo "error: no NDK prebuilt toolchain found under $ANDROID_NDK_HOME/toolchains/llvm/prebuilt/" >&2
+    exit 1
+fi
 export ANDROID_API_LEVEL=28
 
 # ===== Clean =====
