@@ -5,6 +5,12 @@ import 'dart:js_interop';
 @JS()
 external JSPromise rapier_init();
 
+/// The `rapier_init` global itself, or null when rapier.js was not loaded
+/// (missing script tag) — lets callers fail with a clear error instead of
+/// a raw JS ReferenceError.
+@JS('rapier_init')
+external JSAny? get rapierInitGlobal;
+
 @JS()
 external JSString rapier_version();
 
