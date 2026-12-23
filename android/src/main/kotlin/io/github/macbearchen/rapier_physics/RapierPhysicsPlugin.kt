@@ -1,4 +1,4 @@
-package com.example.rapier_physics
+package io.github.macbearchen.rapier_physics
 
 import io.flutter.embedding.engine.plugins.FlutterPlugin
 import io.flutter.plugin.common.MethodCall

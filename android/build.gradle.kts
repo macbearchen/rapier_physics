@@ -1,5 +1,5 @@
-group = "com.example.rapier_physics"
-version = "0.2.0"
+group = "io.github.macbearchen.rapier_physics"
+version = "0.7.0"
 
 buildscript {
     val kotlinVersion = "2.2.20"
@@ -26,7 +26,7 @@ plugins {
 }
 
 android {
-    namespace = "com.example.rapier_physics"
+    namespace = "io.github.macbearchen.rapier_physics"
 
     compileSdk = 36
 
