@@ -2,6 +2,16 @@
 
 🌐 **Language / 語言**：[English](CHANGELOG.md) | **繁體中文**
 
+## 0.8.0
+- **正確性強化**（完整 code review，17 個 PR）：generational handle——remove+recreate 不再讓新 body/collider/joint/soft body 靜默失效；heightfield/convex 輸入在 Dart（`ArgumentError`）與 Rust（`checked_mul`）雙層驗證；soft-body FFI ABI 在 32-bit Android 修復；全部 100+ FFI entry point 加 null check 與 panic containment（`catch_unwind`）。
+- **生命週期安全**：use-before-init/after-destroy、重複 `init()`、cross-world 與 stale-epoch 物件改 throw `StateError`，不再 crash 或靜默 no-op；controller/soft body 納入註冊並由 `destroy()` 清理；新增 `removeSoftBody()`；`groundBody` 受保護。
+- **Identity**：`RigidBody`/`Collider`/`Joint`/`SoftBody` value equality（world+epoch+handle）；新增 `getJointByHandle`/`getSoftBodyByHandle`；O(1) handle registry；未追蹤 collider 的 query hit 不再被遮蔽成 `null`。
+- **新 API**：`RigidBody.linearVelocity`/`angularVelocity`/`mass`/`isSleeping` getter；`setNextKinematicPosition`/`setNextKinematicRotation`；`RigidBody.canSleep` 真正生效；`createCollider` 回傳實際子類別且尺寸可讀回（含 `ConvexHullCollider`/`ConvexMeshCollider`）；tracking list 改 unmodifiable；`add*` helper transactional。
+- **Web zero-setup**：`rapier.js` + `rapier_ffi.wasm` 以 package asset 出貨並自動載入——免手動複製與 script tag（手動 setup 仍可作 override，如嚴格 CSP）；並發 `init()` memoize 且錯誤訊息明確；`intersectionsWithPoint` 不再上限 128。
+- **Breaking/行為變更**：以往靜默 fallback 的無效輸入（未知 shape/body type、不支援的 query shape、錯誤 vehicle axis、退化 heightfield/convex）改 throw；Android package id 改為 `io.github.macbearchen.rapier_physics`；macOS 最低版本升至 10.15（與 SwiftPM 一致）；privacy manifest 接入 CocoaPods + SwiftPM。
+- **Packaging/CI**：移除 stale binary 與 template 殘留、`strip = "debuginfo"` + path remap、版本字串對齊；CI 驗證 cargo test、analyze、Dart test、binary version、publish dry-run、example web/Android build。
+- **重建 Native 與 Web Binaries**：macOS、iOS、Android、Windows、Web prebuilt 重新建置。*（release 時填）*
+
 ## 0.7.0
 #### 2026-12-12
 - **軟體 (SoftBody) 與布料模擬**：基於 Rapier 的 XPBD / FEM 軟體求解器，在原生 Rust FFI（iOS、macOS、Android、Windows）與 WebAssembly（`dart:js_interop` 與 `rapier.js`）全面新增 `SoftBody` 支援：
