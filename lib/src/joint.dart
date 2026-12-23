@@ -22,7 +22,20 @@ class Joint {
   /// rapier_world.dart.
   final int epoch;
 
+  /// Advanced: reconstructs a joint around an existing [handle]. Prefer
+  /// `RapierWorld.getJointByHandle`, which returns the registered
+  /// instance; a reconstructed copy compares equal to it.
   Joint(this.handle, this.body1, this.body2) : epoch = body1.epoch;
+
+  @override
+  bool operator ==(Object other) =>
+      other is Joint &&
+      identical(other.body1.world, body1.world) &&
+      other.epoch == epoch &&
+      other.handle == handle;
+
+  @override
+  int get hashCode => Object.hash(identityHashCode(body1.world), epoch, handle);
 }
 
 /// Locks two bodies together with no relative movement.

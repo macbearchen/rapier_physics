@@ -8,7 +8,20 @@ class Collider {
   /// World lifecycle epoch at creation; see [RapierWorld.epoch].
   final int epoch;
 
+  /// Advanced: reconstructs a collider around an existing [handle].
+  /// Prefer [RapierWorld.getColliderByHandle], which returns the
+  /// registered instance; a reconstructed copy compares equal to it.
   Collider(this.handle, this.body) : epoch = body.epoch;
+
+  @override
+  bool operator ==(Object other) =>
+      other is Collider &&
+      identical(other.body.world, body.world) &&
+      other.epoch == epoch &&
+      other.handle == handle;
+
+  @override
+  int get hashCode => Object.hash(identityHashCode(body.world), epoch, handle);
 
   void _checkAlive() => body.world.checkAliveEpoch(epoch);
 
