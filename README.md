@@ -40,7 +40,7 @@ Add `rapier_physics` to your `pubspec.yaml` dependencies:
 
 ```yaml
 dependencies:
-  rapier_physics: ^0.7.0
+  rapier_physics: ^0.8.0
 ```
 
 ### Setup

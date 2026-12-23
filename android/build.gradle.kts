@@ -1,5 +1,5 @@
 group = "io.github.macbearchen.rapier_physics"
-version = "0.7.0"
+version = "0.8.0"
 
 buildscript {
     val kotlinVersion = "2.2.20"
