@@ -883,10 +883,32 @@ class RapierWorld {
   }
 
   /// Look up a [RigidBody] registered in this world by its handle.
+  /// Returns the registered instance (including [groundBody]), or null
+  /// for an unknown handle. Does not touch native code.
   RigidBody? getRigidBodyByHandle(int handle) {
     if (_groundBody?.handle == handle) return _groundBody;
     for (final b in _bodies) {
       if (b.handle == handle) return b;
+    }
+    return null;
+  }
+
+  /// Look up a [Joint] registered in this world by its handle.
+  /// Returns the registered instance, or null for an unknown handle.
+  /// Does not touch native code.
+  Joint? getJointByHandle(int handle) {
+    for (final j in _joints) {
+      if (j.handle == handle) return j;
+    }
+    return null;
+  }
+
+  /// Look up a [SoftBody] registered in this world by its handle.
+  /// Returns the registered instance, or null for an unknown handle.
+  /// Does not touch native code.
+  SoftBody? getSoftBodyByHandle(int handle) {
+    for (final s in _softBodies) {
+      if (s.handle == handle) return s;
     }
     return null;
   }

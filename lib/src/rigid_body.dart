@@ -12,10 +12,14 @@ class RigidBody {
   /// throws after destroy/re-init like the original.
   final int epoch;
 
-  /// [linearDamping]/[angularDamping]/[canSleep] seed the cached getters
-  /// from the creation desc. A body reconstructed around an existing
-  /// handle (adapter pattern) starts from the defaults (0 / true) until
+  /// Advanced: reconstructs a body around an existing [handle]. Prefer
+  /// [RapierWorld.getRigidBodyByHandle], which returns the registered
+  /// instance; a reconstructed copy compares equal to it, but cached
+  /// fields (damping, canSleep) start from the defaults below until
   /// first set, since there is no native getter to read them back.
+  ///
+  /// [linearDamping]/[angularDamping]/[canSleep] seed the cached getters
+  /// from the creation desc.
   RigidBody(
     this.handle,
     this.world, {
@@ -28,6 +32,13 @@ class RigidBody {
         _canSleep = canSleep;
 
   void _checkAlive() => world.checkAliveEpoch(epoch);
+
+  @override
+  bool operator ==(Object other) =>
+      other is RigidBody && identical(other.world, world) && other.epoch == epoch && other.handle == handle;
+
+  @override
+  int get hashCode => Object.hash(identityHashCode(world), epoch, handle);
 
   /// All colliders attached to this rigid body.
   List<Collider> get colliders => world.getBodyColliders(this);
