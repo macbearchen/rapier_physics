@@ -5,9 +5,9 @@
 Pod::Spec.new do |s|
   s.name             = 'rapier_physics'
   s.version          = '0.7.0'
-  s.summary          = 'A new Flutter plugin project.'
+  s.summary          = 'Rapier Physics plugin project.'
   s.description      = <<-DESC
-A new Flutter plugin project.
+A Rapier Physics plugin project.
                        DESC
   s.homepage         = 'https://github.com/macbearchen/rapier_physics'
   s.license          = { :file => '../LICENSE' }
@@ -20,11 +20,11 @@ A new Flutter plugin project.
   # data, update the PrivacyInfo.xcprivacy file to describe your plugin's
   # privacy impact, and then uncomment this line. For more information,
   # see https://developer.apple.com/documentation/bundleresources/privacy_manifest_files
-  # s.resource_bundles = {'rapier_physics_privacy' => ['Resources/PrivacyInfo.xcprivacy']}
+  s.resource_bundles = {'rapier_physics_privacy' => ['rapier_physics/Sources/rapier_physics/PrivacyInfo.xcprivacy']}
 
   s.dependency 'FlutterMacOS'
 
-  s.platform = :osx, '10.11'
+  s.platform = :osx, '10.15'
   s.swift_version = '5.0'
 
   s.vendored_frameworks = 'rapier_physics/rapier_ffi.xcframework'

@@ -14,6 +14,7 @@ A Rapier Physics plugin project.
   s.author           = { 'macbearchen' => 'https://github.com/macbearchen' }
   s.source           = { :path => '.' }
   s.source_files = 'rapier_physics/Sources/rapier_physics/**/*'
+  s.resource_bundles = {'rapier_physics_privacy' => ['rapier_physics/Sources/rapier_physics/PrivacyInfo.xcprivacy']}
   s.dependency 'Flutter'
   s.platform = :ios, '13.0'
   s.swift_version = '5.0'
@@ -25,6 +26,9 @@ A Rapier Physics plugin project.
   s.pod_target_xcconfig = { 
     'DEFINES_MODULE' => 'YES', 
     'EXCLUDED_ARCHS[sdk=iphonesimulator*]' => 'i386',
+    'OTHER_LDFLAGS' => '-all_load'
+  }
+  s.user_target_xcconfig = {
     'OTHER_LDFLAGS' => '-all_load'
   }
 end
