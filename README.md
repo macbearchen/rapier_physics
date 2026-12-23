@@ -20,7 +20,7 @@ A high-performance physics engine for Flutter, powered by [Rapier](https://rapie
 - **Flexible Physics**: Support for various rigid body types (Dynamic, Fixed, Kinematic).
 - **Character Controller**: Kinematic character controller supporting auto-stepping, slope sliding, ground snapping, and dynamic body pushing.
 - **Vehicle Controller**: Raycast vehicle controller (`DynamicRayCastVehicleController`) supporting configurable multi-wheel suspension, steering, engine drive, and braking with per-wheel contact query.
-- **Scene Queries**: Raycasting (`castRay`, `castRayAndGetNormal`, `intersectionWithRay`, `intersectionsWithRay`) and shape casting (`castShape`, `intersectionsWithShape`) with filter flags.
+- **Scene Queries**: Raycasting (`castRay`, `castRayAndGetNormal`), shape casting (`castShape`), point projection (`projectPoint`), and overlap tests (`intersectionsWithPoint`, `intersectionWithShape`), with `QueryFilter` exclusion of a collider or rigid body.
 - **Force & Impulse**: Full support for `addForce`, `applyImpulse`, and their `AtPoint` variants.
 - **Velocity Control**: Set linear and angular velocities directly for precise state control.
 - **Colliders**: Box, Sphere, Cylinder, Capsule (`capsuleX`, `capsuleY`, `capsuleZ`), Cone, **Heightfield**, **Convex Hull** (`convexHull`), and **Convex Mesh** (`convexMesh`) colliders with **native local transform support** (`localPosition`, `localRotation`).
@@ -149,7 +149,7 @@ These demos include:
 3. **Double Pendulum**: Chaotic motion simulation with revolute and spherical joints.
 4. **Compound Shapes**: Rigid bodies consisting of multiple colliders (e.g., table with four legs).
 5. **Character Controller**: 3D player movement with auto-stepping, slope sliding, and pushing dynamic obstacles.
-6. **Scene Queries**: Raycasting and shape casting with dynamic visualization and hit filtering.
+6. **Scene Queries**: Raycasting and shape casting with dynamic visualization and exclusion filtering.
 7. **Raycast Vehicle & Terrain**: 4WD raycast vehicle simulation with suspension physics, steering, throttle, and braking over heightfield terrain (wave, ripple, and loop tracks) with chase camera and on-screen touch controls.
 8. **Cloth Simulation**: Deformable 30×30 soft-body cloth mesh with pinned kinematic corners interacting with a dynamic sphere.
 
